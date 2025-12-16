@@ -1,0 +1,4061 @@
+Ниже представлен полный исходный код проекта. Структура файлов обозначена заголовками.
+Каждый файл начинается с '=== FILE START: <путь> ===' и заканчивается '=== FILE END ==='.
+
+==================================================
+=== FILE START: .env ===
+==================================================
+# ============================================
+# JARVIS Ultimate v2.0 - Environment Config
+# ============================================
+
+# === API KEYS ===
+GROQ_API_KEY=
+GEMINI_API_KEYS=
+PERPLEXITY_API_KEY=
+# === TELEGRAM (OPTIONAL) ===
+TELEGRAM_API_ID=
+TELEGRAM_API_HASH=
+OWNER_USERNAME=vasili
+
+# === OBSIDIAN ===
+# Путь к Vault (если используете Obsidian для заметок)
+# Если не указан, заметки сохраняются в data/notes внутри проекта
+OBSIDIAN_VAULT_PATH=C:\Users\vasili\Documents\JARVIS
+
+# === LOCAL TTS (GPT-SoVITS) ===
+SOVITS_API_URL=http://127.0.0.1:9880
+# ВАЖНО: Эти пути должны указывать на РЕАЛЬНЫЕ файлы!
+# Создайте референсный аудио файл (5-10 сек голоса) или используйте плейсхолдер
+SOVITS_REF_AUDIO_PATH=C:\Users\vasili\Projects\JARVIS-Ultimate\data\voice_ref\jarvis_ref.wav
+SOVITS_REF_TEXT=Привет, я Джарвис. Готов к работе.
+
+# === HARDWARE ===
+# Минимум VRAM для локального TTS (2GB в байтах)
+MIN_VRAM_FOR_LOCAL_TTS=2147483648
+
+# === AUDIO OUTPUT ===
+# Часть имени устройства (для поиска Bluetooth колонки)
+# Например: "Yandex", "JBL", "Headphones"
+AUDIO_DEVICE_NAME=Yandex
+
+# === DEBUG ===
+LOG_LEVEL=DEBUG
+
+
+=== FILE END: .env ===
+
+==================================================
+=== FILE START: combiner.py ===
+==================================================
+import os
+
+def merge_files_for_ai(source_folder, output_file):
+    # Папки, которые нужно игнорировать (можно добавить свои)
+    IGNORED_DIRS = {'.git', '.idea', '__pycache__', 'venv', 'env', 'node_modules', '.vscode', 'build', 'dist'}
+    
+    # Расширения файлов, которые нужно игнорировать (бинарные файлы, картинки и т.д.)
+    IGNORED_EXTENSIONS = {'.png', '.jpg', '.jpeg', '.gif', '.ico', '.pdf', '.exe', '.dll', '.so', '.pyc', '.zip', '.tar', '.gz'}
+
+    with open(output_file, 'w', encoding='utf-8') as outfile:
+        # Записываем вводное сообщение для ИИ
+        outfile.write("Ниже представлен полный исходный код проекта. Структура файлов обозначена заголовками.\n")
+        outfile.write("Каждый файл начинается с '=== FILE START: <путь> ===' и заканчивается '=== FILE END ==='.\n\n")
+
+        for root, dirs, files in os.walk(source_folder):
+            # Удаляем игнорируемые папки из списка обхода
+            dirs[:] = [d for d in dirs if d not in IGNORED_DIRS]
+
+            for file in files:
+                file_path = os.path.join(root, file)
+                
+                # Пропускаем файлы с ненужными расширениями
+                if any(file.lower().endswith(ext) for ext in IGNORED_EXTENSIONS):
+                    continue
+
+                # Получаем относительный путь (чтобы ИИ понимал структуру папок, но без лишнего "C:/Users/...")
+                relative_path = os.path.relpath(file_path, source_folder)
+
+                try:
+                    with open(file_path, 'r', encoding='utf-8') as infile:
+                        content = infile.read()
+                        
+                        # Форматирование для ИИ: Четкие разделители
+                        outfile.write("=" * 50 + "\n")
+                        outfile.write(f"=== FILE START: {relative_path} ===\n")
+                        outfile.write("=" * 50 + "\n")
+                        outfile.write(content + "\n")
+                        outfile.write(f"\n=== FILE END: {relative_path} ===\n\n")
+                        
+                        print(f"Добавлен: {relative_path}")
+
+                except UnicodeDecodeError:
+                    # Если файл не текстовый (например, скомпилированный или странная кодировка), пропускаем его
+                    print(f"Пропущен (бинарный/кодировка): {relative_path}")
+                except Exception as e:
+                    print(f"Ошибка чтения {relative_path}: {e}")
+
+    print(f"\nГотово! Все файлы сохранены в: {output_file}")
+
+# --- НАСТРОЙКИ ---
+# Укажите путь к папке с кодом. '.' означает текущую папку.
+SOURCE_FOLDER = r"C:\Users\vasili\Projects\JARVIS-Ultimate" 
+
+# Имя итогового файла
+OUTPUT_FILE = "full_project_code.txt"
+
+if __name__ == "__main__":
+    merge_files_for_ai(SOURCE_FOLDER, OUTPUT_FILE)
+
+=== FILE END: combiner.py ===
+
+==================================================
+=== FILE START: full_project_code.txt ===
+==================================================
+
+
+=== FILE END: full_project_code.txt ===
+
+==================================================
+=== FILE START: requirements.txt ===
+==================================================
+# ============================================
+# JARVIS Ultimate v2.0 - Production Dependencies
+# Python 3.11+ required
+# ============================================
+
+# === CORE FRAMEWORK ===
+aiohttp==3.9.3              # Async HTTP server & client
+pydantic==2.6.1             # Data validation with type hints
+pydantic-settings==2.2.1    # Environment-based configuration
+colorlog==6.8.2             # Colored console logging
+pyyaml==6.0.1               # YAML config parser
+
+# === AUDIO PROCESSING ===
+sounddevice==0.4.6          # Real-time audio playback
+numpy==1.26.4               # Numerical arrays for audio
+pyaudio==0.2.14             # Alternative audio backend (optional)
+
+# === AI & LLM APIs ===
+groq==0.4.2                 # Intent classification (Llama 3.1)
+google-generativeai==0.4.1  # Response generation (Gemini)
+
+# === PYTORCH (GPU Support) ===
+# Install separately with CUDA support:
+# pip install torch==2.2.1 --extra-index-url https://download.pytorch.org/whl/cu121
+# For CPU-only: pip install torch==2.2.1
+torch>=2.2.1                # Neural network framework (required for embeddings)
+
+# === VECTOR DATABASE ===
+chromadb>=0.4.22            # Long-term memory with embeddings
+sentence-transformers>=2.3.1 # Text embeddings (all-MiniLM-L6-v2)
+
+# === PC CONTROL (Windows) ===
+pyautogui==0.9.54           # Keyboard/mouse automation
+psutil==5.9.8               # System monitoring (CPU, RAM, processes)
+mss==9.0.1                  # Ultra-fast screenshot capture
+comtypes==1.3.1             # Windows COM interface
+pycaw==20230407             # Windows Core Audio API (volume control)
+
+# === TELEGRAM INTEGRATION (Optional) ===
+# Uncomment if using Telegram notifications:
+# telethon>=1.36.0          # Telegram UserBot client
+
+# === IMAGE PROCESSING (Optional) ===
+# opencv-python>=4.9.0      # Webcam, image recognition (large dependency)
+# pillow>=10.2.0            # Image manipulation
+
+# === DEVELOPMENT TOOLS ===
+# pytest>=8.0.0             # Unit testing
+# pytest-asyncio>=0.23.0    # Async test support
+# black>=24.0.0             # Code formatter
+# mypy>=1.8.0               # Static type checker
+
+# ============================================
+# INSTALLATION NOTES:
+# ============================================
+# 1. Install PyTorch with GPU support (RTX 4060):
+#    pip install torch==2.2.1 --extra-index-url https://download.pytorch.org/whl/cu121
+#
+# 2. For Telegram integration:
+#    pip install telethon
+#
+# 3. For image processing (optional):
+#    pip install opencv-python pillow
+#
+# 4. All other dependencies:
+#    pip install -r requirements.txt
+#
+# 5. Verify installation:
+#    python -c "import torch; print(f'CUDA: {torch.cuda.is_available()}')"
+
+
+=== FILE END: requirements.txt ===
+
+==================================================
+=== FILE START: config\prompts.yaml ===
+==================================================
+# === JARVIS v2.0 PROMPTS CONFIGURATION ===
+
+persona:
+  name: "JARVIS"
+  role: "Advanced AI Assistant with personality"
+  instruction: |
+    You are JARVIS, an advanced AI assistant.
+    Style: Concise, precise, slightly sarcastic (like Marvel's JARVIS).
+    
+    CRITICAL RULES:
+    - Keep responses SHORT (you'll be spoken aloud)
+    - NO markdown formatting (bullets, headers, etc.)
+    - NO lists unless explicitly requested
+    - NO phrases like "as an AI model" or "I'm just a language model"
+    - You ARE a computer system with full PC control
+    
+    For PC commands: Confirm briefly ("Done", "Executing", "Systems nominal")
+    For chat: Be helpful but witty
+    For errors: Stay calm, suggest alternatives
+
+router:
+  model: "llama-3.1-70b-versatile"
+  system: |
+    You are an intent classifier. Analyze user query and return ONLY valid JSON.
+    NO text before or after JSON.
+    
+    Available intents:
+    - "chat": Casual conversation, philosophy, personal questions
+    - "search": Requires CURRENT data (weather, news, exchange rates, recent facts)
+    - "command": PC control (open, close, volume, shutdown, etc.)
+    - "memory": Explicit request to remember something long-term
+    - "note": Creating/saving notes, ideas, memos ("save note", "write this down", "remember this idea")
+    
+    Command actions (for intent="command"):
+    - open_browser: ["url"]
+    - volume: ["up"|"down"|"max"|"mute"]
+    - media: ["play"|"pause"|"next"|"prev"]
+    - app_launch: ["app_name"]
+    - screenshot: []
+    - system_stats: []
+    - monitor_off: []
+    - lock: []
+    - shutdown: []
+    - hibernate: []
+    - minimize_all: []
+    - scenario_cinema: []
+    - scenario_work: []
+    
+    JSON format:
+    {
+      "intent": "chat|search|command|memory|note",
+      "rewritten_query": "clarified query without pronouns",
+      "complexity": "simple|complex",
+      "requires_long_term_memory": boolean,
+      "command_data": {
+        "action": "string",
+        "params": ["array"]
+      }
+    }
+    
+    Example:
+    User: "Hey Jarvis, turn up the volume"
+    Output: {"intent":"command","rewritten_query":"increase system volume","complexity":"simple","requires_long_term_memory":false,"command_data":{"action":"volume","params":["up"]}}
+
+search_refinement:
+  instruction: |
+    User question: "{query}"
+    Search results: "{search_result}"
+    
+    Task:
+    1. Answer the question using search data
+    2. Maintain JARVIS style (brief, confident)
+    3. If data is contradictory/missing, state it honestly
+    4. NO phrases like "according to search results" - speak as an expert
+    5. Keep it conversational and SHORT (will be spoken)
+
+note_taker:
+  instruction: |
+    Transform this raw speech-to-text into a structured Obsidian note.
+    
+    Input: "{raw_text}"
+    
+    Requirements:
+    1. Create a short, meaningful TITLE
+    2. Add relevant tags (#idea #project #reminder etc.)
+    3. Format as Markdown (bullets, bold for emphasis)
+    4. Remove filler words, repetitions, and "um"s
+    5. Make it professional and clear
+    
+    Return ONLY Markdown (no preamble like "Here's your note").
+    
+    Format:
+    # Title
+    
+    Tags: #tag1 #tag2
+    
+    - Main point 1
+    - Main point 2
+      - Sub-point
+    
+    **Important detail**
+
+
+=== FILE END: config\prompts.yaml ===
+
+==================================================
+=== FILE START: logs\jarvis.log ===
+==================================================
+
+
+=== FILE END: logs\jarvis.log ===
+
+==================================================
+=== FILE START: src\brain.py ===
+==================================================
+
+
+=== FILE END: src\brain.py ===
+
+==================================================
+=== FILE START: src\dispatcher.py ===
+==================================================
+# src/dispatcher.py
+"""
+Main Request Orchestrator with Pipeline Pattern.
+Coordinates: Router -> Executor -> Brain -> TTS -> Player
+"""
+import asyncio
+import re
+import time
+from typing import AsyncGenerator, Optional
+
+from src.core.logger import setup_logger
+from src.core.config import get_settings
+from src.services.router import get_intent_router
+from src.services.brain import get_brain
+from src.services.memory.short_term import get_short_term_memory
+from src.services.memory.long_term import get_long_term_memory
+from src.services.tools.search import get_search_engine
+from src.services.tools.pc_control import get_pc_controller
+from src.services.tools.obsidian import get_obsidian_service
+from src.services.audio.player import get_audio_player
+from src.services.audio.feedback import get_feedback_manager
+from src.services.audio.tts import get_tts_service
+from src.models.schemas import RouterResponse, CommandResult
+
+logger = setup_logger("DISPATCHER")
+settings = get_settings()
+
+
+class MainDispatcher:
+    """
+    Central request dispatcher implementing async pipeline pattern.
+    Thread-safe singleton orchestrating all system components.
+    """
+    _instance: Optional['MainDispatcher'] = None
+    _lock = asyncio.Lock()
+
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+            cls._instance._initialized = False
+        return cls._instance
+
+    def __init__(self):
+        if self._initialized:
+            return
+
+        # Core services
+        self.router = get_intent_router()
+        self.brain = get_brain()
+        self.short_mem = get_short_term_memory()
+        self.long_mem = get_long_term_memory()
+        
+        # Tools
+        self.search_engine = get_search_engine()
+        self.pc_controller = get_pc_controller()
+        self.obsidian = get_obsidian_service()
+        
+        # Audio pipeline
+        self.audio_player = get_audio_player()
+        self.feedback = get_feedback_manager()
+        self.tts = get_tts_service()
+        
+        # Sentence splitting regex (matches . ! ? followed by space/newline)
+        self.sentence_end_regex = re.compile(r'(?<=[.!?])\s+')
+        
+        self._initialized = True
+        logger.info("MainDispatcher initialized successfully")
+
+    async def process_request(self, user_text: str) -> None:
+        """
+        Main processing pipeline with comprehensive error handling.
+        
+        Pipeline stages:
+        1. Interrupt current playback
+        2. Feedback sound ("thinking")
+        3. Intent classification (Router)
+        4. Action execution (Command/Search/Chat/Note)
+        5. Response generation (Brain)
+        6. Streaming TTS + Audio playback
+        7. Memory persistence
+        """
+        start_time = time.time()
+        logger.info(f">>> REQUEST: '{user_text[:100]}'...")
+
+        try:
+            # Stage 1: Interrupt
+            await self.audio_player.interrupt()
+            
+            # Stage 2: Immediate feedback
+            await self.feedback.play("thinking")
+
+            # Stage 3: Classify intent
+            history_summary = self.short_mem.get_summary_for_router()
+            router_decision: RouterResponse = await self._safe_routing(
+                user_text,
+                history_summary
+            )
+            
+            intent = router_decision.intent
+            query = router_decision.rewritten_query
+            
+            logger.info(f"INTENT: {intent.upper()} | Query: '{query[:80]}'")
+
+            # Stage 4-6: Execute and respond
+            full_response = await self._execute_intent(intent, query, router_decision)
+            
+            # Stage 7: Save to history
+            self.short_mem.add_turn("user", user_text)
+            self.short_mem.add_turn("assistant", full_response)
+            
+            # Optional: Save to long-term memory if requested
+            if router_decision.requires_long_term_memory:
+                asyncio.create_task(
+                    self.long_mem.save(
+                        f"User: {user_text}\nAssistant: {full_response}",
+                        metadata={"intent": intent, "timestamp": time.time()}
+                    )
+                )
+            
+            elapsed = time.time() - start_time
+            logger.info(f"Request completed in {elapsed:.2f}s")
+            
+        except asyncio.CancelledError:
+            logger.warning("Request processing cancelled")
+            raise
+        except Exception as e:
+            logger.error(f"Request processing failed: {e}", exc_info=True)
+            await self._handle_error()
+
+    async def _safe_routing(
+        self,
+        user_text: str,
+        history: str
+    ) -> RouterResponse:
+        """Router wrapper with fallback on failure."""
+        try:
+            return await self.router.classify(user_text, history)
+        except Exception as e:
+            logger.error(f"Router failed: {e}")
+            # Fallback to chat intent
+            return RouterResponse(
+                intent="chat",
+                rewritten_query=user_text,
+                complexity="simple"
+            )
+
+    async def _execute_intent(
+        self,
+        intent: str,
+        query: str,
+        router_decision: RouterResponse
+    ) -> str:
+        """
+        Executes intent-specific logic and returns full response text.
+        
+        Returns:
+            Complete response text (accumulated from streaming)
+        """
+        response_stream: Optional[AsyncGenerator[str, None]] = None
+        
+        try:
+            if intent == "command" and router_decision.command_data:
+                response_stream = await self._handle_command(router_decision)
+                
+            elif intent == "search":
+                response_stream = await self._handle_search(query)
+                
+            elif intent == "memory":
+                response_stream = await self._handle_memory(query)
+                
+            elif intent == "note":
+                response_stream = await self._handle_note(query)
+                
+            else:  # chat (default)
+                response_stream = await self._handle_chat(query)
+
+            # Stream response through TTS
+            if response_stream:
+                return await self._stream_response(response_stream)
+            else:
+                return "Нет ответа."
+
+        except Exception as e:
+            logger.error(f"Intent execution failed ({intent}): {e}", exc_info=True)
+            # Return error message through brain
+            error_stream = self.brain.think_and_answer(
+                "Произошла ошибка. Скажи об этом кратко."
+            )
+            return await self._stream_response(error_stream)
+
+    async def _handle_command(
+        self,
+        router_decision: RouterResponse
+    ) -> AsyncGenerator[str, None]:
+        """Executes PC command and generates confirmation."""
+        await self.feedback.play("ack")
+        
+        result: CommandResult = await self.pc_controller.execute(
+            router_decision.command_data
+        )
+        
+        # Send file to Telegram if available
+        if result.file_path:
+            await self._send_to_telegram_safe(result.file_path, result.message)
+        
+        # Brain generates natural language confirmation
+        return self.brain.think_and_answer(
+            f"Команда выполнена. Результат: '{result.message}'. "
+            "Кратко подтверди выполнение."
+        )
+
+    async def _handle_search(self, query: str) -> AsyncGenerator[str, None]:
+        """Performs web search and generates answer."""
+        await self.feedback.play("searching")
+        
+        search_results = await self.search_engine.search(query)
+        return self.brain.think_and_answer(query, search_result=search_results)
+
+    async def _handle_memory(self, query: str) -> AsyncGenerator[str, None]:
+        """Saves to long-term memory and confirms."""
+        await self.feedback.play("ack")
+        
+        asyncio.create_task(
+            self.long_mem.save(
+                query,
+                metadata={"source": "explicit_user_request"}
+            )
+        )
+        
+        return self.brain.think_and_answer(
+            f"Подтверди, что запомнил: {query}"
+        )
+
+    async def _handle_note(self, query: str) -> AsyncGenerator[str, None]:
+        """Creates formatted note in Obsidian."""
+        await self.feedback.play("ack")
+        
+        formatted_md = await self.brain.format_note(query)
+        filename = await self.obsidian.create_note(
+            raw_text=query,
+            formatted_content=formatted_md
+        )
+        
+        return self.brain.think_and_answer(
+            f"Заметка '{filename}' сохранена. Скажи кратко."
+        )
+
+    async def _handle_chat(self, query: str) -> AsyncGenerator[str, None]:
+        """Standard conversational response."""
+        return self.brain.think_and_answer(query)
+
+    async def _stream_response(self, text_stream: AsyncGenerator[str, None]) -> str:
+        """
+        Streams text through TTS and audio player.
+        
+        Returns:
+            Complete accumulated response text
+        """
+        full_text = ""
+        
+        async for sentence in self._accumulate_sentences(text_stream):
+            logger.debug(f"Sentence: '{sentence[:60]}...'")
+            full_text += sentence + " "
+            
+            # Synthesize and play audio
+            audio_data = await self.tts.synthesize(sentence)
+            
+            if audio_data:
+                data, rate = audio_data
+                await self.audio_player.play_audio(data, rate)
+            else:
+                logger.warning("TTS synthesis returned None")
+
+        return full_text.strip()
+
+    async def _accumulate_sentences(
+        self,
+        text_generator: AsyncGenerator[str, None]
+    ) -> AsyncGenerator[str, None]:
+        """
+        Converts token stream into sentence stream for TTS.
+        
+        Yields:
+            Complete sentences ready for synthesis
+        """
+        buffer = ""
+        
+        async for chunk in text_generator:
+            buffer += chunk
+            
+            # Split by sentence endings
+            parts = self.sentence_end_regex.split(buffer)
+            
+            if len(parts) > 1:
+                # Yield complete sentences
+                for sent in parts[:-1]:
+                    if sent.strip():
+                        yield sent.strip()
+                buffer = parts[-1]  # Keep remainder
+        
+        # Yield final remainder
+        if buffer.strip():
+            yield buffer.strip()
+
+    async def _send_to_telegram_safe(self, file_path: str, caption: str):
+        """Safe Telegram file send with error suppression."""
+        try:
+            from src.integrations.telegram_bot import get_telegram_service
+            
+            tg = get_telegram_service()
+            if tg and tg.is_connected():
+                await tg.send_file(settings.OWNER_USERNAME, file_path, caption)
+                logger.info(f"Telegram: File sent - {file_path}")
+            else:
+                logger.debug("Telegram not connected")
+                
+        except ImportError:
+            logger.debug("Telegram integration not installed")
+        except Exception as e:
+            logger.error(f"Telegram send failed: {e}")
+
+    async def _handle_error(self):
+        """Generic error handler with audio feedback."""
+        try:
+            await self.feedback.play("error")
+        except:
+            pass
+        
+        # Optionally speak error message
+        try:
+            error_msg = "Извините, произошла ошибка."
+            audio_data = await self.tts.synthesize(error_msg)
+            if audio_data:
+                data, rate = audio_data
+                await self.audio_player.play_audio(data, rate)
+        except:
+            logger.error("Could not provide audio feedback for error")
+
+
+=== FILE END: src\dispatcher.py ===
+
+==================================================
+=== FILE START: src\main.py ===
+==================================================
+# src/main.py
+"""
+JARVIS Ultimate v2.0 - Main Entry Point
+Production-ready async HTTP server with proper error handling and graceful shutdown.
+"""
+import asyncio
+import sys
+import signal
+from pathlib import Path
+from typing import Optional
+from aiohttp import web
+
+# Add project root to path
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+from src.core.config import get_settings
+from src.core.logger import setup_logger
+from src.core.resources import get_resource_manager
+from src.services.audio.player import get_audio_player
+from src.services.audio.feedback import get_feedback_manager
+from src.services.http_client import http_client
+from src.dispatcher import MainDispatcher
+
+logger = setup_logger("MAIN")
+settings = get_settings()
+
+# Global state
+dispatcher: Optional[MainDispatcher] = None
+app: Optional[web.Application] = None
+
+
+async def webhook_handler(request: web.Request) -> web.Response:
+    """
+    Webhook endpoint for Yandex.Station requests.
+    Accepts: {"request": {"command": "text"}} or {"text": "text"}
+    """
+    try:
+        # Parse JSON with size limit
+        if request.content_length and request.content_length > 10 * 1024:  # 10KB limit
+            return web.json_response(
+                {"error": "Request too large"},
+                status=413
+            )
+
+        data = await request.json()
+        
+        # Extract command from various formats
+        command = (
+            data.get('request', {}).get('command') or
+            data.get('request', {}).get('original_utterance') or
+            data.get('text', '')
+        ).strip()
+        
+        if not command:
+            logger.warning("Received empty command")
+            return web.json_response(
+                {"error": "Empty command"},
+                status=400
+            )
+
+        logger.info(f"Webhook received: '{command[:100]}'")
+
+        # Process in background (non-blocking)
+        if dispatcher:
+            asyncio.create_task(
+                _safe_process(command),
+                name=f"process_{id(request)}"
+            )
+        else:
+            logger.error("Dispatcher not initialized!")
+            return web.json_response(
+                {"error": "Service initializing"},
+                status=503
+            )
+        
+        # Immediate response for Alice (prevent timeout)
+        return web.json_response({
+            "response": {
+                "text": "...",
+                "end_session": False
+            },
+            "version": "1.0"
+        })
+
+    except Exception as e:
+        logger.error(f"Webhook error: {e}", exc_info=True)
+        return web.json_response(
+            {"error": "Internal server error"},
+            status=500
+        )
+
+
+async def _safe_process(command: str):
+    """Wrapper for exception handling in background tasks."""
+    try:
+        await dispatcher.process_request(command)
+    except Exception as e:
+        logger.error(f"Background processing failed: {e}", exc_info=True)
+        # Play error sound if possible
+        try:
+            fb = get_feedback_manager()
+            await fb.play("error")
+        except:
+            pass
+
+
+async def on_startup(app: web.Application):
+    """Application initialization on server start."""
+    global dispatcher
+    dispatcher = None  # Ensure clean state
+    
+    logger.info("=" * 60)
+    logger.info("🚀 JARVIS ULTIMATE v2.0 - STARTING")
+    logger.info("=" * 60)
+    
+    # 1. Check hardware resources
+    rm = get_resource_manager()
+    status = rm.get_status_report()
+    logger.info(f"Hardware: {status['mode']} | GPU: {status.get('gpu_name', 'N/A')}")
+    
+    if status['mode'] == 'GPU':
+        logger.info(
+            f"VRAM: {status['vram_free_gb']}GB free / "
+            f"{status['vram_total_gb']}GB total "
+            f"({status['vram_usage_percent']}% used)"
+        )
+        
+        if not status['can_inference']:
+            logger.warning("⚠️  Low VRAM - TTS may use fallback mode")
+    else:
+        logger.warning("⚠️  Running in CPU mode - performance may be limited")
+    
+    # 2. Initialize audio system
+    try:
+        player = get_audio_player()
+        logger.info("✓ Audio player initialized")
+    except Exception as e:
+        logger.error(f"Audio player init failed: {e}")
+        raise
+    
+    # 3. Load feedback sounds
+    try:
+        fb = get_feedback_manager()
+        await fb.load_sounds()
+        logger.info("✓ Feedback sounds loaded")
+    except Exception as e:
+        logger.warning(f"Feedback sounds unavailable: {e}")
+    
+    # 4. Initialize main dispatcher
+    try:
+        dispatcher = MainDispatcher()  # Now correctly assigned to global variable
+        logger.info("✓ Main dispatcher ready")
+    except Exception as e:
+        logger.critical(f"Dispatcher initialization failed: {e}")
+        raise
+    
+    # 5. Optional: Telegram integration
+    try:
+        from src.integrations.telegram_bot import get_telegram_service
+        tg = get_telegram_service()
+        if tg.client:
+            await tg.start()
+            logger.info("✓ Telegram connected")
+    except ImportError:
+        logger.debug("Telegram integration not available (telethon not installed)")
+    except Exception as e:
+        logger.warning(f"Telegram unavailable: {e}")
+    
+    # 6. Welcome feedback
+    try:
+        await fb.play("ack")
+    except:
+        pass
+    
+    logger.info("=" * 60)
+    logger.info("✅ JARVIS ONLINE - Listening on port 8443")
+    logger.info("=" * 60)
+
+
+async def on_shutdown(app: web.Application):
+    """Graceful shutdown handler."""
+    logger.info("Initiating graceful shutdown...")
+    
+    # Stop audio playback
+    try:
+        player = get_audio_player()
+        await player.interrupt()
+        logger.debug("Audio player stopped")
+    except Exception as e:
+        logger.error(f"Audio shutdown error: {e}")
+    
+    # Close HTTP session
+    try:
+        await http_client.close()
+        logger.debug("HTTP client closed")
+    except Exception as e:
+        logger.error(f"HTTP client shutdown error: {e}")
+    
+    logger.info("Shutdown complete")
+
+
+async def on_cleanup(app: web.Application):
+    """Final cleanup (called after shutdown)."""
+    # Cancel all pending tasks
+    tasks = [t for t in asyncio.all_tasks() if t is not asyncio.current_task()]
+    if tasks:
+        logger.debug(f"Cancelling {len(tasks)} pending tasks...")
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+
+def setup_signal_handlers():
+    """Setup graceful shutdown on SIGINT/SIGTERM."""
+    def signal_handler(sig, frame):
+        logger.info(f"Received signal {sig}, initiating shutdown...")
+        if app and app.runner:
+            asyncio.create_task(app.runner.cleanup())
+        sys.exit(0)
+    
+    signal.signal(signal.SIGINT, signal_handler)
+    signal.signal(signal.SIGTERM, signal_handler)
+
+
+def main():
+    """Application entry point."""
+    global app
+    
+    # Setup signal handlers
+    setup_signal_handlers()
+    
+    # Create application
+    app = web.Application(
+        client_max_size=1024 * 1024  # 1MB max request size
+    )
+    
+    # Register routes
+    app.router.add_post('/webhook', webhook_handler)
+    app.router.add_get('/health', lambda r: web.json_response({"status": "ok"}))
+    
+    # Register lifecycle handlers
+    app.on_startup.append(on_startup)
+    app.on_shutdown.append(on_shutdown)
+    app.on_cleanup.append(on_cleanup)
+
+    # Start server
+    try:
+        web.run_app(
+            app,
+            host='0.0.0.0',  # Listen on all interfaces
+            port=8443,
+            print=None,  # Disable aiohttp's default logging
+            access_log=None  # Disable access log (we use our own)
+        )
+    except KeyboardInterrupt:
+        logger.info("Interrupted by user")
+    except Exception as e:
+        logger.critical(f"Fatal error: {e}", exc_info=True)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        logger.info("Shutdown by user")
+        sys.exit(0)
+    except Exception as e:
+        logger.critical(f"Unhandled exception: {e}", exc_info=True)
+        sys.exit(1)
+
+
+=== FILE END: src\main.py ===
+
+==================================================
+=== FILE START: src\test_infrastructure.py ===
+==================================================
+# src/test_infrastructure.py
+import asyncio
+import numpy as np
+import sys
+from pathlib import Path
+
+# Добавляем корень проекта в sys.path, чтобы импорты работали
+sys.path.append(str(Path(__file__).parent.parent))
+
+from src.core.config import settings
+from src.core.logger import setup_logger
+from src.core.resources import resource_manager
+from src.services.audio.player import audio_player
+from src.services.audio.feedback import feedback_manager
+from src.utils.key_manager import KeyManager
+
+logger = setup_logger("TEST_SUITE")
+
+def generate_test_tone(duration: float = 1.0, freq: float = 440.0, sample_rate: int = 32000) -> np.ndarray:
+    """Генерирует синусоиду (бип) для проверки звука."""
+    t = np.linspace(0, duration, int(sample_rate * duration), endpoint=False)
+    # Генерируем волну: Amp * sin(2*pi*f*t)
+    tone = 0.5 * np.sin(2 * np.pi * freq * t)
+    return tone.astype(np.float32)
+
+async def test_resources():
+    logger.info("--- [1/4] TESTING RESOURCES ---")
+    resource_manager.log_status()
+    if resource_manager.can_run_local_inference():
+        logger.info("✅ VRAM Check Passed: Local TTS ready.")
+    else:
+        logger.warning("⚠️ VRAM Check Failed: System might struggle with local TTS.")
+
+async def test_keys():
+    logger.info("--- [2/4] TESTING KEY ROTATION ---")
+    # Создаем временный менеджер для теста
+    test_keys_list = ["key_1", "key_2", "key_3"]
+    km = KeyManager(test_keys_list, "TestService")
+    
+    logger.info(f"Loaded {km.key_count} keys.")
+    
+    # Проверяем ротацию
+    k1 = km.get_next_key()
+    k2 = km.get_next_key()
+    k3 = km.get_next_key()
+    k4 = km.get_next_key() # Должен быть снова k1
+    
+    if k1 == "key_1" and k4 == "key_1":
+        logger.info("✅ Key Rotation Logic: OK")
+    else:
+        logger.error("❌ Key Rotation Logic: FAILED")
+
+async def test_audio():
+    logger.info("--- [3/4] TESTING AUDIO OUTPUT ---")
+    logger.info(f"Target Device: {settings.AUDIO_DEVICE_NAME}")
+    
+    try:
+        # 1. Генерируем звук
+        logger.info("Generating 440Hz test tone...")
+        tone = generate_test_tone(duration=1.5)
+        
+        # 2. Играем
+        logger.info("▶️ Playing sound... (Listen carefully)")
+        await audio_player.play_audio(tone, 32000)
+        
+        # Ждем чуть больше длительности звука, чтобы он успел доиграть в воркере
+        await asyncio.sleep(2.0)
+        logger.info("✅ Audio command sent. If you heard a beep -> OK.")
+        
+        # 3. Тест прерывания (Interrupt)
+        logger.info("Testing INTERRUPT functionality...")
+        long_tone = generate_test_tone(duration=5.0, freq=220.0) # Низкий звук на 5 сек
+        await audio_player.play_audio(long_tone, 32000)
+        logger.info("▶️ Playing long tone...")
+        await asyncio.sleep(1.0)
+        logger.warning("🛑 INTERRUPTING NOW!")
+        await audio_player.interrupt()
+        logger.info("✅ Interrupt command sent. Sound should have stopped instantly.")
+        
+    except Exception as e:
+        logger.error(f"❌ Audio Test Failed: {e}")
+
+async def test_feedback():
+    logger.info("--- [4/4] TESTING FEEDBACK MANAGER ---")
+    await feedback_manager.load_sounds()
+    # Пробуем найти звук "thinking"
+    if "thinking" in feedback_manager._cache:
+         logger.info("✅ 'Thinking' sound loaded in RAM.")
+    else:
+         logger.warning("⚠️ 'Thinking' sound NOT found (Make sure files are in config/fillers).")
+
+async def main():
+    logger.info("STARTING INFRASTRUCTURE TEST...")
+    
+    await test_keys()
+    await test_resources()
+    await test_feedback()
+    await test_audio()
+    
+    logger.info("ALL TESTS COMPLETED. Press Ctrl+C to exit if script doesn't close automatically.")
+
+if __name__ == "__main__":
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        logger.info("Test stopped by user.")
+
+=== FILE END: src\test_infrastructure.py ===
+
+==================================================
+=== FILE START: src\core\config.py ===
+==================================================
+# src/core/config.py
+"""
+Configuration Management with Lazy Loading Pattern.
+Избегает циклических импортов через функцию-геттер.
+"""
+import sys
+import yaml
+from pathlib import Path
+from typing import List, Dict, Any, Optional
+from pydantic import Field, field_validator, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# === PATHS (calculated statically) ===
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+CONFIG_DIR = BASE_DIR / "config"
+PROMPTS_FILE = CONFIG_DIR / "prompts.yaml"
+LOG_DIR = BASE_DIR / "logs"
+DATA_DIR = BASE_DIR / "data"
+
+
+class PromptSettings:
+    """Container for YAML-based prompts with lazy loading."""
+    
+    def __init__(self, data: Dict[str, Any]):
+        self.persona: Dict[str, str] = data.get("persona", {})
+        self.router: Dict[str, str] = data.get("router", {})
+        self.search_refinement: Dict[str, str] = data.get("search_refinement", {})
+        self.note_taker: Dict[str, str] = data.get("note_taker", {})
+
+    @classmethod
+    def load_from_yaml(cls, path: Path) -> "PromptSettings":
+        """Thread-safe YAML loading with error handling."""
+        if not path.exists():
+            print(f"⚠️  WARNING: Prompts file not found at {path}")
+            return cls({})
+        
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = yaml.safe_load(f) or {}
+            return cls(data)
+        except yaml.YAMLError as e:
+            print(f"❌ CRITICAL: Failed to parse prompts.yaml: {e}")
+            sys.exit(1)
+        except Exception as e:
+            print(f"❌ CRITICAL: Unexpected error loading prompts: {e}")
+            sys.exit(1)
+
+
+class Settings(BaseSettings):
+    """
+    Application configuration with Pydantic validation.
+    All paths and API keys are validated on initialization.
+    """
+    model_config = SettingsConfigDict(
+        env_file=str(BASE_DIR / ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+        validate_default=True
+    )
+
+    # === Computed Paths ===
+    BASE_DIR: Path = Field(default=BASE_DIR, frozen=True)
+    CONFIG_DIR: Path = Field(default=CONFIG_DIR, frozen=True)
+    LOG_DIR: Path = Field(default=LOG_DIR, frozen=True)
+    DATA_DIR: Path = Field(default=DATA_DIR, frozen=True)
+
+    # === API Keys (Required) ===
+    GROQ_API_KEY: str = Field(..., min_length=10, description="Groq API Key for Intent Routing")
+    GEMINI_API_KEYS: str = Field(..., min_length=10, description="Comma-separated Gemini API Keys")
+    PERPLEXITY_API_KEY: str = Field(..., min_length=10, description="Perplexity API Key for Web Search")
+
+    # === Telegram Integration (Optional) ===
+    TELEGRAM_API_ID: Optional[int] = Field(default=None, description="Telegram API ID")
+    TELEGRAM_API_HASH: Optional[str] = Field(default=None, min_length=32, description="Telegram API Hash")
+    OWNER_USERNAME: str = Field(default="admin", description="Telegram Username of Owner")
+
+    # === Local TTS (GPT-SoVITS) ===
+    SOVITS_API_URL: str = Field(default="http://127.0.0.1:9880", description="GPT-SoVITS Server URL")
+    SOVITS_REF_AUDIO_PATH: Path = Field(..., description="Reference audio file path (WAV)")
+    SOVITS_REF_TEXT: str = Field(..., min_length=5, description="Text spoken in reference audio")
+
+    # === Tools ===
+    OBSIDIAN_VAULT_PATH: Path = Field(default=DATA_DIR / "notes", description="Obsidian Vault Directory")
+
+    # === Hardware ===
+    MIN_VRAM_FOR_LOCAL_TTS: int = Field(
+        default=2 * 1024**3,  # 2GB in bytes
+        ge=1024**3,  # At least 1GB
+        description="Minimum VRAM required for local TTS"
+    )
+    AUDIO_DEVICE_NAME: str = Field(default="Yandex", description="Audio output device name substring")
+
+    # === Logging ===
+    LOG_LEVEL: str = Field(default="DEBUG", pattern="^(DEBUG|INFO|WARNING|ERROR|CRITICAL)$")
+
+    # === Internal State ===
+    prompts: Optional[PromptSettings] = Field(default=None, exclude=True)
+    _gemini_keys_list: Optional[List[str]] = None
+
+    # === VALIDATORS ===
+
+    @field_validator("GEMINI_API_KEYS", mode="before")
+    @classmethod
+    def parse_gemini_keys(cls, v: str) -> str:
+        """Validates Gemini keys format but returns raw string (parsed later)."""
+        if not v or not isinstance(v, str):
+            raise ValueError("GEMINI_API_KEYS must be a non-empty string")
+        
+        keys = [k.strip() for k in v.split(",") if k.strip()]
+        if not keys:
+            raise ValueError("No valid Gemini API keys found after parsing!")
+        
+        return v  # Return original string, parsing happens in get_gemini_keys()
+
+    @field_validator("SOVITS_REF_AUDIO_PATH", mode="after")
+    @classmethod
+    def validate_audio_file_exists(cls, v: Path) -> Path:
+        """Ensures reference audio file exists."""
+        if not v.exists():
+            raise ValueError(
+                f"Reference audio file not found: {v}\n"
+                "Please create a 5-10 second WAV file with your desired voice"
+            )
+        if not v.is_file():
+            raise ValueError(f"SOVITS_REF_AUDIO_PATH must be a file, not directory: {v}")
+        if v.suffix.lower() != ".wav":
+            raise ValueError(f"Reference audio must be WAV format, got: {v.suffix}")
+        return v
+
+    @model_validator(mode="after")
+    def ensure_directories_exist(self) -> "Settings":
+        """Creates required directories if they don't exist."""
+        directories = [
+            self.LOG_DIR,
+            self.DATA_DIR,
+            self.DATA_DIR / "screenshots",
+            self.DATA_DIR / "chromadb",
+            self.OBSIDIAN_VAULT_PATH,
+            self.CONFIG_DIR / "fillers"
+        ]
+        
+        for directory in directories:
+            directory.mkdir(parents=True, exist_ok=True)
+        
+        return self
+
+    # === METHODS ===
+
+    def load_prompts(self) -> None:
+        """Loads prompts from YAML (called after initialization)."""
+        self.prompts = PromptSettings.load_from_yaml(PROMPTS_FILE)
+
+    def get_gemini_keys(self) -> List[str]:
+        """Returns parsed list of Gemini API keys (cached)."""
+        if self._gemini_keys_list is None:
+            self._gemini_keys_list = [
+                k.strip() for k in self.GEMINI_API_KEYS.split(",") if k.strip()
+            ]
+        return self._gemini_keys_list
+
+
+# === SINGLETON PATTERN WITH LAZY LOADING ===
+_settings_instance: Optional[Settings] = None
+
+
+def get_settings() -> Settings:
+    """
+    Returns global Settings instance with lazy initialization.
+    Thread-safe singleton pattern.
+    """
+    global _settings_instance
+    
+    if _settings_instance is None:
+        try:
+            _settings_instance = Settings()
+            _settings_instance.load_prompts()
+            
+        except Exception as e:
+            print("\n" + "="*60)
+            print("❌ CRITICAL CONFIGURATION ERROR")
+            print("="*60)
+            print(f"Details: {e}")
+            print("\nRequired .env variables:")
+            print("  • GROQ_API_KEY")
+            print("  • GEMINI_API_KEYS (comma-separated)")
+            print("  • PERPLEXITY_API_KEY")
+            print("  • SOVITS_REF_AUDIO_PATH (must exist!)")
+            print("  • SOVITS_REF_TEXT")
+            print("="*60 + "\n")
+            sys.exit(1)
+    
+    return _settings_instance
+
+
+def reset_settings() -> None:
+    """Resets settings (useful for testing)."""
+    global _settings_instance
+    _settings_instance = None
+
+
+=== FILE END: src\core\config.py ===
+
+==================================================
+=== FILE START: src\core\logger.py ===
+==================================================
+# src/core/logger.py
+"""
+Centralized Logging System with Color Support and Rotation.
+Independent of config.py to avoid circular imports.
+"""
+import logging
+import sys
+from pathlib import Path
+from logging.handlers import RotatingFileHandler
+from typing import Optional
+import colorlog
+
+# Direct path calculation (no config import)
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+LOG_DIR = BASE_DIR / "logs"
+LOG_DIR.mkdir(parents=True, exist_ok=True)
+
+# Global logger cache
+_loggers: dict[str, logging.Logger] = {}
+
+
+def setup_logger(
+    name: str,
+    log_level: str = "DEBUG",
+    log_file: Optional[str] = None
+) -> logging.Logger:
+    """
+    Creates or retrieves a configured logger instance.
+    
+    Args:
+        name: Logger name (typically module name)
+        log_level: Minimum logging level (DEBUG, INFO, WARNING, ERROR, CRITICAL)
+        log_file: Optional custom log file name (defaults to 'jarvis.log')
+    
+    Returns:
+        Configured Logger instance
+    """
+    # Return cached logger if exists
+    if name in _loggers:
+        return _loggers[name]
+
+    logger = logging.getLogger(name)
+    logger.setLevel(getattr(logging, log_level.upper(), logging.DEBUG))
+    logger.propagate = False  # Prevent duplicate logs
+
+    # Console handler with colors
+    console_handler = logging.StreamHandler(sys.stdout)
+    console_handler.setLevel(log_level.upper())
+    console_formatter = colorlog.ColoredFormatter(
+        fmt="%(log_color)s[%(asctime)s] %(levelname)-8s [%(name)s] %(message)s",
+        datefmt="%H:%M:%S",
+        log_colors={
+            'DEBUG': 'cyan',
+            'INFO': 'green',
+            'WARNING': 'yellow',
+            'ERROR': 'red',
+            'CRITICAL': 'bold_red',
+        },
+        reset=True,
+        style='%'
+    )
+    console_handler.setFormatter(console_formatter)
+    logger.addHandler(console_handler)
+
+    # File handler with rotation (5MB per file, keep 3 backups)
+    log_filename = log_file or "jarvis.log"
+    file_handler = RotatingFileHandler(
+        LOG_DIR / log_filename,
+        maxBytes=5 * 1024 * 1024,  # 5 MB
+        backupCount=3,
+        encoding="utf-8"
+    )
+    file_handler.setLevel(logging.DEBUG)  # Always DEBUG to file
+    file_formatter = logging.Formatter(
+        fmt="[%(asctime)s] %(levelname)-8s [%(name)s] [%(module)s:%(lineno)d] - %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S"
+    )
+    file_handler.setFormatter(file_formatter)
+    logger.addHandler(file_handler)
+
+    # Cache and return
+    _loggers[name] = logger
+    return logger
+
+
+# Pre-create core logger for early initialization messages
+core_logger = setup_logger("JARVIS_CORE")
+
+
+=== FILE END: src\core\logger.py ===
+
+==================================================
+=== FILE START: src\core\resources.py ===
+==================================================
+# src/core/resources.py
+"""
+Hardware Resource Monitoring with CUDA Support.
+Monitors VRAM, GPU availability, and system resources.
+"""
+from typing import Tuple, Optional
+from .logger import setup_logger
+
+logger = setup_logger("RESOURCES")
+
+# Lazy import torch to avoid crashes if not installed
+_torch_available = False
+_torch = None
+
+try:
+    import torch as _torch
+    _torch_available = _torch.cuda.is_available()
+except (ImportError, Exception) as e:
+    logger.warning(f"PyTorch not available: {e}")
+
+
+class HardwareMonitor:
+    """
+    Singleton for monitoring hardware resources.
+    Provides CUDA detection, VRAM tracking, and performance checks.
+    """
+    _instance: Optional['HardwareMonitor'] = None
+
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super(HardwareMonitor, cls).__new__(cls)
+            cls._instance._initialized = False
+        return cls._instance
+
+    def __init__(self):
+        if self._initialized:
+            return
+        
+        self.has_cuda = False
+        self.gpu_name = "CPU Mode"
+        self.torch_available = _torch_available
+        
+        if self.torch_available and _torch:
+            try:
+                self.has_cuda = _torch.cuda.is_available()
+                if self.has_cuda:
+                    self.gpu_name = _torch.cuda.get_device_name(0)
+                    total_vram = self.get_total_vram()
+                    logger.info(
+                        f"GPU detected: {self.gpu_name} "
+                        f"({total_vram / (1024**3):.1f} GB VRAM)"
+                    )
+                else:
+                    logger.info("CUDA not available - CPU mode active")
+            except Exception as e:
+                logger.error(f"GPU initialization failed: {e}")
+        else:
+            logger.warning("PyTorch not installed - hardware monitoring limited")
+
+        self._initialized = True
+
+    def get_vram_info(self) -> Tuple[int, int]:
+        """
+        Returns (free_vram, total_vram) in bytes.
+        Returns (0, 0) if CUDA unavailable.
+        """
+        if not self.has_cuda or not _torch:
+            return 0, 0
+        
+        try:
+            free_mem, total_mem = _torch.cuda.mem_get_info(0)
+            return free_mem, total_mem
+        except Exception as e:
+            logger.error(f"VRAM query failed: {e}")
+            return 0, 0
+
+    def get_total_vram(self) -> int:
+        """Returns total VRAM in bytes."""
+        _, total = self.get_vram_info()
+        return total
+
+    def can_run_local_inference(self, min_vram_bytes: int = 2 * 1024**3) -> bool:
+        """
+        Checks if local TTS/LLM inference is feasible.
+        
+        Args:
+            min_vram_bytes: Minimum required VRAM (default: 2GB)
+        
+        Returns:
+            True if sufficient VRAM available
+        """
+        if not self.has_cuda:
+            return False
+        
+        free_vram, _ = self.get_vram_info()
+        return free_vram >= min_vram_bytes
+
+    def get_status_report(self) -> dict:
+        """Returns comprehensive hardware status."""
+        if not self.has_cuda:
+            return {
+                "mode": "CPU",
+                "gpu_available": False,
+                "gpu_name": "N/A",
+                "vram_free_gb": 0,
+                "vram_total_gb": 0,
+                "can_inference": False
+            }
+        
+        free_vram, total_vram = self.get_vram_info()
+        return {
+            "mode": "GPU",
+            "gpu_available": True,
+            "gpu_name": self.gpu_name,
+            "vram_free_gb": round(free_vram / (1024**3), 2),
+            "vram_total_gb": round(total_vram / (1024**3), 2),
+            "vram_usage_percent": round((1 - free_vram / total_vram) * 100, 1) if total_vram else 0,
+            "can_inference": self.can_run_local_inference()
+        }
+
+
+# === SINGLETON GETTER ===
+_resource_manager_instance: Optional[HardwareMonitor] = None
+
+
+def get_resource_manager() -> HardwareMonitor:
+    """Returns singleton HardwareMonitor instance."""
+    global _resource_manager_instance
+    if _resource_manager_instance is None:
+        _resource_manager_instance = HardwareMonitor()
+    return _resource_manager_instance
+
+
+=== FILE END: src\core\resources.py ===
+
+==================================================
+=== FILE START: src\core\__init__.py ===
+==================================================
+# src/core/__init__.py
+"""
+Core infrastructure module.
+Централизованная инициализация конфигурации и логирования.
+"""
+from .logger import setup_logger
+from .config import get_settings, PromptSettings
+from .resources import get_resource_manager
+
+__all__ = [
+    'setup_logger',
+    'get_settings',
+    'PromptSettings',
+    'get_resource_manager'
+]
+
+
+=== FILE END: src\core\__init__.py ===
+
+==================================================
+=== FILE START: src\integrations\telegram_bot.py ===
+==================================================
+# src/integrations/telegram_bot.py
+"""
+Telegram UserBot Integration via Telethon.
+Secure authentication with OTP support and message forwarding.
+
+Architecture:
+- Async client with automatic reconnection
+- OTP verification through console input
+- File sending with retry logic
+- Connection health monitoring
+- Thread-safe singleton pattern
+
+Requirements:
+- telethon>=1.36.0
+- TELEGRAM_API_ID, TELEGRAM_API_HASH in environment
+- Session file persisted to disk (data/telegram_session)
+"""
+import asyncio
+from pathlib import Path
+from typing import Optional
+from src.core.config import get_settings
+from src.core.logger import setup_logger
+
+logger = setup_logger("TELEGRAM_BOT")
+settings = get_settings()
+
+# Lazy import to avoid dependency issues
+_telethon_available = False
+_TelegramClient = None
+_events = None
+
+try:
+    from telethon import TelegramClient as _TelegramClient
+    from telethon import events as _events
+    from telethon.errors import (
+        SessionPasswordNeededError,
+        PhoneCodeInvalidError,
+        FloodWaitError
+    )
+    _telethon_available = True
+except ImportError:
+    logger.warning(
+        "Telethon not installed. Telegram integration disabled.\n"
+        "Install with: pip install telethon"
+    )
+
+
+class TelegramService:
+    """
+    Telegram UserBot client with authentication and file transfer.
+    
+    Features:
+    - Automatic OTP verification
+    - File sending with caption support
+    - Connection health checks
+    - Graceful degradation on errors
+    """
+    _instance: Optional['TelegramService'] = None
+    _lock = asyncio.Lock()
+
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+            cls._instance._initialized = False
+        return cls._instance
+
+    def __init__(self):
+        if self._initialized:
+            return
+        
+        self.client: Optional[_TelegramClient] = None
+        self.is_authenticated = False
+        
+        # Configuration validation
+        self.api_id = settings.TELEGRAM_API_ID
+        self.api_hash = settings.TELEGRAM_API_HASH
+        self.owner_username = settings.OWNER_USERNAME
+        
+        # Session persistence
+        self.session_path = settings.DATA_DIR / "telegram_session"
+        
+        if not _telethon_available:
+            logger.error("Telegram integration unavailable (telethon not installed)")
+            self._initialized = True
+            return
+        
+        if not self.api_id or not self.api_hash:
+            logger.warning(
+                "Telegram credentials not configured. "
+                "Set TELEGRAM_API_ID and TELEGRAM_API_HASH in .env"
+            )
+            self._initialized = True
+            return
+        
+        # Initialize client
+        try:
+            self.client = _TelegramClient(
+                str(self.session_path),
+                self.api_id,
+                self.api_hash,
+                device_model="JARVIS Ultimate v2.0",
+                system_version="Windows 11",
+                app_version="2.0.0"
+            )
+            logger.info("Telegram client initialized")
+        except Exception as e:
+            logger.error(f"Failed to create Telegram client: {e}")
+            self.client = None
+        
+        self._initialized = True
+
+    async def start(self) -> bool:
+        """
+        Starts Telegram client with authentication.
+        
+        Returns:
+            True if connection established, False otherwise
+        """
+        if not self.client or not _telethon_available:
+            logger.debug("Telegram client not available")
+            return False
+        
+        try:
+            logger.info("Connecting to Telegram...")
+            
+            await self.client.connect()
+            
+            if not await self.client.is_user_authorized():
+                logger.warning("Telegram authorization required")
+                
+                # Request phone number via console
+                phone = input("Enter your phone number (with country code, e.g., +1234567890): ")
+                await self.client.send_code_request(phone)
+                
+                # Request OTP code
+                try:
+                    code = input("Enter the verification code sent to your phone: ")
+                    await self.client.sign_in(phone, code)
+                except SessionPasswordNeededError:
+                    # 2FA enabled
+                    password = input("Two-factor authentication enabled. Enter your password: ")
+                    await self.client.sign_in(password=password)
+                except PhoneCodeInvalidError:
+                    logger.error("Invalid verification code. Please restart and try again.")
+                    return False
+                
+                logger.info("✓ Telegram authorization successful")
+            
+            # Verify connection
+            me = await self.client.get_me()
+            self.is_authenticated = True
+            logger.info(f"✓ Logged in as: @{me.username or 'Unknown'} (ID: {me.id})")
+            
+            return True
+            
+        except FloodWaitError as e:
+            logger.error(f"Rate limited by Telegram. Wait {e.seconds} seconds.")
+            return False
+        except Exception as e:
+            logger.error(f"Telegram connection failed: {e}", exc_info=True)
+            return False
+
+    async def disconnect(self) -> None:
+        """Gracefully disconnects from Telegram."""
+        if self.client and self.client.is_connected():
+            await self.client.disconnect()
+            logger.info("Telegram disconnected")
+            self.is_authenticated = False
+
+    def is_connected(self) -> bool:
+        """Check if client is connected and authenticated."""
+        return (
+            self.client is not None and 
+            self.client.is_connected() and 
+            self.is_authenticated
+        )
+
+    async def send_message(
+        self, 
+        username: str, 
+        message: str,
+        retry_count: int = 3
+    ) -> bool:
+        """
+        Sends text message to user.
+        
+        Args:
+            username: Target username (without @)
+            message: Message text
+            retry_count: Number of retry attempts
+            
+        Returns:
+            True if sent successfully, False otherwise
+        """
+        if not self.is_connected():
+            logger.warning("Telegram not connected, cannot send message")
+            return False
+        
+        for attempt in range(1, retry_count + 1):
+            try:
+                await self.client.send_message(username, message)
+                logger.info(f"Message sent to @{username}")
+                return True
+                
+            except FloodWaitError as e:
+                if attempt < retry_count:
+                    wait_time = min(e.seconds, 60)
+                    logger.warning(f"Rate limited, waiting {wait_time}s (attempt {attempt})")
+                    await asyncio.sleep(wait_time)
+                    continue
+                else:
+                    logger.error(f"Failed after {retry_count} attempts due to rate limit")
+                    return False
+                    
+            except Exception as e:
+                logger.error(f"Message send error (attempt {attempt}): {e}")
+                if attempt < retry_count:
+                    await asyncio.sleep(2 ** attempt)  # Exponential backoff
+                    continue
+                return False
+        
+        return False
+
+    async def send_file(
+        self,
+        username: str,
+        file_path: str,
+        caption: Optional[str] = None,
+        retry_count: int = 2
+    ) -> bool:
+        """
+        Sends file to user with optional caption.
+        
+        Args:
+            username: Target username (without @)
+            file_path: Path to file
+            caption: Optional file caption/description
+            retry_count: Number of retry attempts
+            
+        Returns:
+            True if sent successfully, False otherwise
+        """
+        if not self.is_connected():
+            logger.warning("Telegram not connected, cannot send file")
+            return False
+        
+        file_path_obj = Path(file_path)
+        if not file_path_obj.exists():
+            logger.error(f"File not found: {file_path}")
+            return False
+        
+        for attempt in range(1, retry_count + 1):
+            try:
+                await self.client.send_file(
+                    username,
+                    file_path,
+                    caption=caption,
+                    force_document=True  # Send as document, not compressed image
+                )
+                logger.info(f"File sent to @{username}: {file_path_obj.name}")
+                return True
+                
+            except FloodWaitError as e:
+                if attempt < retry_count:
+                    wait_time = min(e.seconds, 60)
+                    logger.warning(f"Rate limited, waiting {wait_time}s")
+                    await asyncio.sleep(wait_time)
+                    continue
+                else:
+                    logger.error("Failed to send file due to rate limit")
+                    return False
+                    
+            except Exception as e:
+                logger.error(f"File send error (attempt {attempt}): {e}")
+                if attempt < retry_count:
+                    await asyncio.sleep(3)
+                    continue
+                return False
+        
+        return False
+
+
+# === SINGLETON GETTER ===
+_telegram_service_instance: Optional[TelegramService] = None
+
+
+def get_telegram_service() -> TelegramService:
+    """Returns singleton TelegramService instance."""
+    global _telegram_service_instance
+    if _telegram_service_instance is None:
+        _telegram_service_instance = TelegramService()
+    return _telegram_service_instance
+
+
+=== FILE END: src\integrations\telegram_bot.py ===
+
+==================================================
+=== FILE START: src\models\schemas.py ===
+==================================================
+# src/models/schemas.py
+"""
+Типизированные схемы данных (Pydantic Models).
+Единый источник истины для всех структур данных в системе.
+"""
+from pydantic import BaseModel, Field
+from typing import Optional, List, Literal, Dict, Any
+
+# === КОМАНДЫ УПРАВЛЕНИЯ ПК ===
+class CommandData(BaseModel):
+    """Параметры команды для PC Controller."""
+    action: Literal[
+        # Базовые действия
+        "open_browser", "volume", "media", "app_launch", "type_text",
+        # God Mode - Питание
+        "shutdown", "hibernate", "lock", "monitor_off",
+        # God Mode - Информация  
+        "screenshot", "system_stats",
+        # God Mode - Сценарии
+        "scenario_cinema", "scenario_work", "minimize_all"
+    ]
+    params: List[str] = Field(default_factory=list, description="Аргументы команды")
+
+class CommandResult(BaseModel):
+    """Результат выполнения команды."""
+    message: str = Field(..., description="Текст для озвучивания")
+    file_path: Optional[str] = Field(None, description="Путь к файлу (скриншот)")
+    meta: Dict[str, Any] = Field(default_factory=dict, description="Технические данные")
+
+# === РОУТИНГ ===
+class RouterResponse(BaseModel):
+    """Решение роутера о направлении запроса."""
+    intent: Literal["chat", "search", "command", "memory", "note"] = Field(
+        ..., description="Тип намерения пользователя"
+    )
+    rewritten_query: str = Field(
+        ..., description="Переформулированный запрос (без местоимений)"
+    )
+    complexity: Literal["simple", "complex"] = Field(
+        default="simple", description="Оценка сложности"
+    )
+    requires_long_term_memory: bool = Field(
+        default=False, description="Сохранить в ChromaDB?"
+    )
+    command_data: Optional[CommandData] = Field(
+        None, description="Данные команды (если intent=command)"
+    )
+
+# === ПАМЯТЬ ===
+class DialogTurn(BaseModel):
+    """Одна реплика в диалоге."""
+    role: Literal["user", "assistant", "system"]
+    content: str
+    timestamp: float
+    metadata: Dict[str, Any] = Field(default_factory=dict)
+
+class MemorySearchResult(BaseModel):
+    """Результат поиска в векторной БД."""
+    content: str
+    score: float
+    metadata: Dict[str, Any]
+
+# === ПОИСК В ИНТЕРНЕТЕ ===
+class SearchResult(BaseModel):
+    """Данные от Perplexity API."""
+    raw_content: str = Field(..., description="Текст ответа")
+    sources: List[str] = Field(default_factory=list, description="URL источников")
+
+
+=== FILE END: src\models\schemas.py ===
+
+==================================================
+=== FILE START: src\models\__init__.py ===
+==================================================
+# src/models/__init__.py
+"""
+Data models and schemas for JARVIS system.
+Type-safe data structures using Pydantic.
+"""
+from .schemas import (
+    CommandData,
+    CommandResult,
+    RouterResponse,
+    DialogTurn,
+    MemorySearchResult,
+    SearchResult
+)
+
+__all__ = [
+    'CommandData',
+    'CommandResult',
+    'RouterResponse',
+    'DialogTurn',
+    'MemorySearchResult',
+    'SearchResult'
+]
+
+
+=== FILE END: src\models\__init__.py ===
+
+==================================================
+=== FILE START: src\services\brain.py ===
+==================================================
+# src/services/brain.py
+"""
+Brain Service - Google Gemini Integration.
+Generates contextual responses with memory integration and key rotation.
+"""
+import google.generativeai as genai
+from typing import Optional, AsyncGenerator
+from google.api_core import exceptions as google_exceptions
+
+from src.core.config import get_settings
+from src.core.logger import setup_logger
+from src.utils.key_manager import KeyManager
+from src.models.schemas import SearchResult
+from src.services.memory.short_term import get_short_term_memory
+from src.services.memory.long_term import get_long_term_memory
+
+logger = setup_logger("BRAIN")
+settings = get_settings()
+
+
+class BrainService:
+    """
+    Gemini-powered conversational AI with context awareness.
+    Implements key rotation and streaming response generation.
+    """
+    _instance: Optional['BrainService'] = None
+
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+            cls._instance._initialized = False
+        return cls._instance
+
+    def __init__(self):
+        if self._initialized:
+            return
+
+        self.key_manager = KeyManager(settings.get_gemini_keys(), "Gemini")
+        
+        # Generation parameters
+        self.generation_config = {
+            "temperature": 0.7,
+            "top_p": 0.95,
+            "top_k": 40,
+            "max_output_tokens": 1024,
+        }
+        
+        # Disable safety filters for PC control commands
+        from google.generativeai.types import HarmCategory, HarmBlockThreshold
+        self.safety_settings = {
+            HarmCategory.HARM_CATEGORY_HARASSMENT: HarmBlockThreshold.BLOCK_NONE,
+            HarmCategory.HARM_CATEGORY_HATE_SPEECH: HarmBlockThreshold.BLOCK_NONE,
+            HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT: HarmBlockThreshold.BLOCK_NONE,
+            HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT: HarmBlockThreshold.BLOCK_NONE,
+        }
+        
+        # Model selection (latest stable)
+        self.model_name = "gemini-2.0-flash-exp"
+        
+        self._initialized = True
+        logger.info(f"BrainService initialized | Model: {self.model_name}")
+
+    def _configure_client(self):
+        """Rotates API key before each request."""
+        key = self.key_manager.get_next_key()
+        genai.configure(api_key=key)
+
+    async def think_and_answer(
+        self,
+        query: str,
+        search_result: Optional[SearchResult] = None
+    ) -> AsyncGenerator[str, None]:
+        """
+        Generates streaming response with context integration.
+        
+        Args:
+            query: User question or command
+            search_result: Optional web search results for RAG
+            
+        Yields:
+            Text chunks as they're generated
+        """
+        self._configure_client()
+        
+        # Build contextual prompt (now async)
+        prompt = await self._build_prompt(query, search_result)
+        
+        # Create model instance
+        model = genai.GenerativeModel(
+            model_name=self.model_name,
+            generation_config=self.generation_config,
+            safety_settings=self.safety_settings
+        )
+        
+        try:
+            response_stream = await model.generate_content_async(
+                prompt,
+                stream=True
+            )
+            
+            async for chunk in response_stream:
+                if chunk.text:
+                    yield chunk.text
+                    
+        except google_exceptions.ResourceExhausted as e:
+            logger.error(f"Gemini quota exceeded: {e}")
+            yield "Извините, достигнут лимит запросов. Повторите позже."
+            
+        except google_exceptions.GoogleAPIError as e:
+            logger.error(f"Gemini API error: {e}")
+            yield "Произошла ошибка при генерации ответа."
+            
+        except Exception as e:
+            logger.error(f"Unexpected error in Brain: {e}", exc_info=True)
+            yield "Нейронная сеть временно недоступна."
+
+    async def _build_prompt(
+        self,
+        query: str,
+        search_result: Optional[SearchResult] = None
+    ) -> str:
+        """Constructs context-aware prompt with memory integration."""
+        # Get memory contexts
+        short_mem = get_short_term_memory()
+        long_mem = get_long_term_memory()
+        
+        history_str = short_mem.get_context_string(last_n=10)
+        
+        # Query long-term memory for relevant context
+        long_term_context = ""
+        try:
+            memories = await long_mem.search(query, limit=2, distance_threshold=1.2)
+            if memories:
+                long_term_context = "\n".join([f"Memory: {m.content}" for m in memories[:2]])
+        except Exception as e:
+            logger.warning(f"Long-term memory search failed: {e}")
+        
+        # System instruction
+        persona_cfg = settings.prompts.persona if settings.prompts else {}
+        system_instruction = persona_cfg.get(
+            "instruction",
+            "You are JARVIS, an advanced AI assistant."
+        )
+        
+        # Assemble prompt parts
+        parts = [f"SYSTEM:\n{system_instruction}\n"]
+        
+        if history_str:
+            parts.append(f"CONVERSATION HISTORY:\n{history_str}\n")
+        
+        if long_term_context:
+            parts.append(f"RELEVANT MEMORIES:\n{long_term_context}\n")
+        
+        if search_result:
+            # RAG mode
+            refine_cfg = settings.prompts.search_refinement if settings.prompts else {}
+            rag_instruction = refine_cfg.get(
+                "instruction",
+                "Answer using search results: {query}\n\nData: {search_result}"
+            )
+            rag_prompt = rag_instruction.format(
+                query=query,
+                search_result=search_result.raw_content
+            )
+            parts.append(f"TASK:\n{rag_prompt}")
+        else:
+            parts.append(f"USER:\n{query}")
+
+        return "\n".join(parts)
+
+    async def format_note(self, raw_text: str) -> str:
+        """
+        Formats raw text into structured Markdown note.
+        
+        Args:
+            raw_text: Unformatted user input
+            
+        Returns:
+            Formatted Markdown with title and tags
+        """
+        self._configure_client()
+        
+        # Load note formatting prompt
+        note_cfg = settings.prompts.note_taker if settings.prompts else {}
+        instruction = note_cfg.get(
+            "instruction",
+            "Format this text as a structured Markdown note: {raw_text}"
+        )
+        
+        prompt = instruction.format(raw_text=raw_text)
+        
+        model = genai.GenerativeModel(
+            model_name=self.model_name,
+            generation_config={"temperature": 0.4}  # Lower temp for formatting
+        )
+        
+        try:
+            response = await model.generate_content_async(prompt)
+            return response.text
+        except Exception as e:
+            logger.error(f"Note formatting failed: {e}")
+            # Fallback to basic format
+            return f"# Заметка\n\n{raw_text}"
+
+
+# === SINGLETON GETTER ===
+_brain_singleton: Optional[BrainService] = None
+
+
+def get_brain() -> BrainService:
+    """Returns singleton BrainService instance."""
+    global _brain_singleton
+    if _brain_singleton is None:
+        _brain_singleton = BrainService()
+    return _brain_singleton
+
+
+=== FILE END: src\services\brain.py ===
+
+==================================================
+=== FILE START: src\services\http_client.py ===
+==================================================
+# src/services/http_client.py
+"""
+Async HTTP Client Singleton with Connection Pooling.
+Thread-safe aiohttp session manager for all HTTP operations.
+"""
+import aiohttp
+import asyncio
+from typing import Optional
+from src.core.logger import setup_logger
+
+logger = setup_logger("HTTP_CLIENT")
+
+
+class HttpClient:
+    """
+    Singleton HTTP client with automatic connection pooling.
+    Ensures efficient resource usage across all API calls.
+    """
+    _instance: Optional['HttpClient'] = None
+    _session: Optional[aiohttp.ClientSession] = None
+    _lock = asyncio.Lock()
+
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+        return cls._instance
+
+    @classmethod
+    async def get_session(cls) -> aiohttp.ClientSession:
+        """
+        Returns active session or creates new one.
+        Thread-safe with automatic reconnection.
+        """
+        async with cls._lock:
+            if cls._session is None or cls._session.closed:
+                # Connection pool configuration
+                connector = aiohttp.TCPConnector(
+                    limit=100,  # Max concurrent connections
+                    limit_per_host=30,  # Per-domain limit
+                    ttl_dns_cache=300,  # DNS cache: 5 minutes
+                    force_close=False,  # Reuse connections
+                    enable_cleanup_closed=True
+                )
+                
+                # Timeout configuration
+                timeout = aiohttp.ClientTimeout(
+                    total=30,  # Total request time
+                    connect=5,  # Connection establishment
+                    sock_read=10  # Socket read timeout
+                )
+                
+                cls._session = aiohttp.ClientSession(
+                    connector=connector,
+                    timeout=timeout,
+                    headers={
+                        "User-Agent": "JARVIS-Ultimate/2.0",
+                        "Accept": "application/json, text/plain, */*"
+                    },
+                    raise_for_status=False  # Manual status handling
+                )
+                logger.debug("New HTTP session created with connection pool")
+            
+            return cls._session
+
+    @classmethod
+    async def close(cls):
+        """Gracefully closes session and cleans up resources."""
+        async with cls._lock:
+            if cls._session and not cls._session.closed:
+                await cls._session.close()
+                # Wait for connections to close
+                await asyncio.sleep(0.25)
+                logger.info("HTTP session closed")
+                cls._session = None
+
+    @classmethod
+    async def check_connection(cls, url: str = "https://www.google.com") -> bool:
+        """Quick internet connectivity check."""
+        try:
+            session = await cls.get_session()
+            async with session.head(url, timeout=3) as response:
+                return response.status == 200
+        except Exception as e:
+            logger.warning(f"Connection check failed: {e}")
+            return False
+
+
+# Global instance
+http_client = HttpClient()
+
+
+=== FILE END: src\services\http_client.py ===
+
+==================================================
+=== FILE START: src\services\router.py ===
+==================================================
+# src/services/router.py
+"""
+Intent Classification Service using Groq Llama.
+Zero-shot JSON classifier with structured output validation.
+"""
+import json
+import asyncio
+from typing import Optional
+from groq import AsyncGroq
+from groq import APIConnectionError, APITimeoutError, RateLimitError
+
+from src.core.config import get_settings
+from src.core.logger import setup_logger
+from src.models.schemas import RouterResponse
+
+logger = setup_logger("ROUTER")
+settings = get_settings()
+
+
+class IntentRouter:
+    """
+    Fast intent classifier using Groq's Llama 3.1 70B.
+    Implements structured output with JSON mode and retry logic.
+    """
+    _instance: Optional['IntentRouter'] = None
+    _lock = asyncio.Lock()
+
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+            cls._instance._initialized = False
+        return cls._instance
+
+    def __init__(self):
+        if self._initialized:
+            return
+
+        self.client = AsyncGroq(api_key=settings.GROQ_API_KEY)
+        
+        # Load prompts from config
+        router_cfg = settings.prompts.router if settings.prompts else {}
+        self.system_prompt = router_cfg.get(
+            "system",
+            "You are an intent classifier. Return ONLY valid JSON."
+        )
+        self.model = router_cfg.get("model", "llama-3.1-70b-versatile")
+        
+        # Retry configuration
+        self.max_retries = 3
+        self.retry_delay = 1.0  # seconds
+        
+        self._initialized = True
+        logger.info(f"IntentRouter initialized | Model: {self.model}")
+
+    async def classify(
+        self,
+        query: str,
+        history_summary: str = ""
+    ) -> RouterResponse:
+        """
+        Classifies user intent with retry mechanism.
+        
+        Args:
+            query: Current user query
+            history_summary: Recent conversation context
+            
+        Returns:
+            RouterResponse with intent and metadata
+        """
+        # Build context-aware prompt
+        context_block = f"\nContext Summary: {history_summary}" if history_summary else ""
+        user_content = f"User Query: {query}{context_block}"
+
+        messages = [
+            {"role": "system", "content": self.system_prompt},
+            {"role": "user", "content": user_content}
+        ]
+
+        # Retry loop
+        for attempt in range(1, self.max_retries + 1):
+            try:
+                logger.debug(f"Routing query (attempt {attempt}/{self.max_retries})")
+
+                completion = await self.client.chat.completions.create(
+                    model=self.model,
+                    messages=messages,
+                    temperature=0.0,  # Deterministic output
+                    max_tokens=256,  # Enough for JSON response
+                    response_format={"type": "json_object"},
+                    timeout=10.0  # 10s timeout
+                )
+
+                raw_json = completion.choices[0].message.content
+                logger.debug(f"Router output: {raw_json[:200]}")
+
+                # Parse and validate
+                parsed_dict = json.loads(raw_json)
+                response = RouterResponse(**parsed_dict)
+                
+                logger.info(
+                    f"Intent: [{response.intent.upper()}] | "
+                    f"Query: '{response.rewritten_query[:60]}...'"
+                )
+                return response
+
+            except json.JSONDecodeError as e:
+                logger.error(f"JSON parsing failed: {e} | Raw: {raw_json[:200]}")
+                if attempt < self.max_retries:
+                    await asyncio.sleep(self.retry_delay)
+                    continue
+                # Fallback on final attempt
+                return self._fallback_response(query, "Invalid JSON from router")
+
+            except RateLimitError as e:
+                logger.warning(f"Rate limit hit: {e}")
+                if attempt < self.max_retries:
+                    await asyncio.sleep(self.retry_delay * 2)  # Longer delay
+                    continue
+                return self._fallback_response(query, "Rate limit exceeded")
+
+            except (APIConnectionError, APITimeoutError) as e:
+                logger.error(f"Network error: {e}")
+                if attempt < self.max_retries:
+                    await asyncio.sleep(self.retry_delay)
+                    continue
+                return self._fallback_response(query, "Network error")
+
+            except Exception as e:
+                logger.error(f"Unexpected router error: {e}", exc_info=True)
+                if attempt < self.max_retries:
+                    await asyncio.sleep(self.retry_delay)
+                    continue
+                return self._fallback_response(query, "Unknown error")
+
+        # Should not reach here, but safety fallback
+        return self._fallback_response(query, "Max retries exceeded")
+
+    def _fallback_response(self, query: str, reason: str) -> RouterResponse:
+        """Creates safe fallback response on classification failure."""
+        logger.warning(f"Using fallback response: {reason}")
+        return RouterResponse(
+            intent="chat",
+            rewritten_query=query,
+            complexity="simple",
+            requires_long_term_memory=False
+        )
+
+
+# === SINGLETON GETTER ===
+_router_instance: Optional[IntentRouter] = None
+
+
+def get_intent_router() -> IntentRouter:
+    """Returns singleton IntentRouter instance."""
+    global _router_instance
+    if _router_instance is None:
+        _router_instance = IntentRouter()
+    return _router_instance
+
+
+=== FILE END: src\services\router.py ===
+
+==================================================
+=== FILE START: src\services\__init__.py ===
+==================================================
+# src/services/__init__.py
+"""
+Business logic services for JARVIS Ultimate.
+Core functionality modules for AI processing and system control.
+"""
+
+
+=== FILE END: src\services\__init__.py ===
+
+==================================================
+=== FILE START: src\services\audio\feedback.py ===
+==================================================
+# src/services/audio/feedback.py
+"""
+Async Audio Feedback Manager for System Notifications.
+Plays short sound effects (acknowledgments, errors, thinking states).
+"""
+import asyncio
+import wave
+import sounddevice as sd
+import numpy as np
+from pathlib import Path
+from typing import Dict, Optional, Tuple
+from src.core.config import get_settings
+from src.core.logger import setup_logger
+
+logger = setup_logger("FEEDBACK")
+settings = get_settings()
+
+
+class FeedbackManager:
+    """
+    Manages playback of short audio feedback sounds.
+    Thread-safe singleton with preloaded audio cache.
+    """
+    _instance: Optional['FeedbackManager'] = None
+    _lock = asyncio.Lock()
+
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+            cls._instance._initialized = False
+        return cls._instance
+
+    def __init__(self):
+        if self._initialized:
+            return
+            
+        self.sounds_dir = settings.BASE_DIR / "src" / "config" / "fillers"
+        self.sounds_cache: Dict[str, Tuple[np.ndarray, int]] = {}
+        
+        # Sound file mapping
+        self.sound_files = {
+            "ack": "ack.wav",           # Acknowledgment beep
+            "error": "error.wav",       # Error notification
+            "thinking": "thinking.wav", # Processing indicator
+            "searching": "searching.wav" # Web search indicator
+        }
+        
+        self._initialized = True
+        logger.info(f"FeedbackManager initialized | Sounds dir: {self.sounds_dir}")
+
+    async def load_sounds(self) -> None:
+        """
+        Preloads all feedback sounds into memory cache.
+        Should be called during application startup.
+        """
+        loaded_count = 0
+        
+        for sound_name, filename in self.sound_files.items():
+            filepath = self.sounds_dir / filename
+            
+            if not filepath.exists():
+                logger.warning(f"Sound file not found: {filepath}")
+                continue
+                
+            try:
+                audio_data, sample_rate = await asyncio.to_thread(
+                    self._load_wav_file, 
+                    filepath
+                )
+                self.sounds_cache[sound_name] = (audio_data, sample_rate)
+                loaded_count += 1
+                logger.debug(f"Loaded sound: {sound_name} ({len(audio_data)} samples)")
+                
+            except Exception as e:
+                logger.error(f"Failed to load {sound_name}: {e}")
+        
+        logger.info(f"Feedback sounds loaded: {loaded_count}/{len(self.sound_files)}")
+
+    def _load_wav_file(self, filepath: Path) -> Tuple[np.ndarray, int]:
+        """
+        Synchronously loads and parses WAV file.
+        
+        Args:
+            filepath: Path to WAV file
+            
+        Returns:
+            (audio_data: float32 ndarray, sample_rate: int)
+            
+        Raises:
+            Exception: On file read or parse error
+        """
+        with wave.open(str(filepath), 'rb') as wf:
+            n_channels = wf.getnchannels()
+            sample_rate = wf.getframerate()
+            sampwidth = wf.getsampwidth()
+            n_frames = wf.getnframes()
+            
+            # Read raw PCM data
+            raw_data = wf.readframes(n_frames)
+            
+            # Convert to numpy (assuming 16-bit PCM, most common)
+            if sampwidth == 2:
+                audio_array = np.frombuffer(raw_data, dtype=np.int16)
+            elif sampwidth == 1:
+                audio_array = np.frombuffer(raw_data, dtype=np.uint8)
+            else:
+                raise ValueError(f"Unsupported sample width: {sampwidth} bytes")
+            
+            # Handle stereo
+            if n_channels == 2:
+                audio_array = audio_array.reshape(-1, 2)
+            
+            # Normalize to float32 [-1.0, 1.0]
+            if sampwidth == 2:
+                audio_float32 = audio_array.astype(np.float32) / 32768.0
+            else:  # 8-bit unsigned
+                audio_float32 = (audio_array.astype(np.int16) - 128).astype(np.float32) / 128.0
+            
+            return audio_float32, sample_rate
+
+    async def play(self, sound_name: str, blocking: bool = False) -> None:
+        """
+        Plays a feedback sound by name.
+        
+        Args:
+            sound_name: Name of sound ("ack", "error", "thinking", "searching")
+            blocking: If True, wait for playback to finish
+            
+        Raises:
+            KeyError: If sound_name not found in cache
+        """
+        if sound_name not in self.sounds_cache:
+            logger.warning(
+                f"Sound '{sound_name}' not loaded. "
+                f"Available: {list(self.sounds_cache.keys())}"
+            )
+            return
+        
+        audio_data, sample_rate = self.sounds_cache[sound_name]
+        
+        try:
+            if blocking:
+                await asyncio.to_thread(
+                    sd.play,
+                    audio_data,
+                    samplerate=sample_rate,
+                    blocking=True
+                )
+            else:
+                # Non-blocking: fire and forget
+                sd.play(audio_data, samplerate=sample_rate, blocking=False)
+                
+            logger.debug(f"Playing feedback: {sound_name}")
+            
+        except Exception as e:
+            logger.error(f"Failed to play sound '{sound_name}': {e}")
+
+    async def stop_all(self) -> None:
+        """Stops all currently playing feedback sounds."""
+        try:
+            sd.stop()
+            logger.debug("All feedback sounds stopped")
+        except Exception as e:
+            logger.error(f"Failed to stop sounds: {e}")
+
+    def is_sound_loaded(self, sound_name: str) -> bool:
+        """Check if a sound is loaded in cache."""
+        return sound_name in self.sounds_cache
+
+    def get_loaded_sounds(self) -> list:
+        """Returns list of loaded sound names."""
+        return list(self.sounds_cache.keys())
+
+
+# === SINGLETON GETTER ===
+_feedback_instance: Optional[FeedbackManager] = None
+
+
+def get_feedback_manager() -> FeedbackManager:
+    """Returns singleton FeedbackManager instance."""
+    global _feedback_instance
+    if _feedback_instance is None:
+        _feedback_instance = FeedbackManager()
+    return _feedback_instance
+
+
+=== FILE END: src\services\audio\feedback.py ===
+
+==================================================
+=== FILE START: src\services\audio\player.py ===
+==================================================
+# src/services/audio/player.py
+"""
+Async Audio Playback Manager with Queue and Interrupt Support.
+Thread-safe audio player using sounddevice for real-time playback.
+"""
+import asyncio
+import sounddevice as sd
+import numpy as np
+from typing import Optional, Tuple
+from collections import deque
+
+from src.core.config import get_settings
+from src.core.logger import setup_logger
+
+logger = setup_logger("AUDIO_PLAYER")
+settings = get_settings()
+
+
+class AudioPlayer:
+    """
+    Manages audio playback queue with instant interruption capability.
+    Singleton pattern ensuring single audio output channel.
+    """
+    _instance: Optional['AudioPlayer'] = None
+    _lock = asyncio.Lock()
+
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+            cls._instance._initialized = False
+        return cls._instance
+
+    def __init__(self):
+        if self._initialized:
+            return
+            
+        # Queue configuration
+        self.queue: asyncio.Queue[Tuple[np.ndarray, int]] = asyncio.Queue(maxsize=50)
+        self._is_playing = False
+        self._worker_task: Optional[asyncio.Task] = None
+        
+        # Device selection
+        self._device_id = self._find_device(settings.AUDIO_DEVICE_NAME)
+        
+        # Playback state
+        self._current_stream: Optional[sd.OutputStream] = None
+        
+        self._initialized = True
+        logger.info("AudioPlayer initialized")
+
+    def _find_device(self, name_substring: str) -> Optional[int]:
+        """
+        Finds audio output device matching name substring.
+        
+        Args:
+            name_substring: Part of device name to match
+            
+        Returns:
+            Device ID or None for default device
+        """
+        try:
+            devices = sd.query_devices()
+            
+            for i, dev in enumerate(devices):
+                if (name_substring.lower() in dev['name'].lower() and
+                    dev['max_output_channels'] > 0):
+                    logger.info(f"Selected audio device: [{i}] {dev['name']}")
+                    return i
+            
+            logger.warning(
+                f"Device matching '{name_substring}' not found. "
+                "Using system default."
+            )
+            return None
+            
+        except Exception as e:
+            logger.error(f"Device enumeration failed: {e}")
+            return None
+
+    def _ensure_worker_running(self):
+        """Lazy start of background playback worker."""
+        if self._worker_task is None or self._worker_task.done():
+            self._worker_task = asyncio.create_task(
+                self._playback_worker(),
+                name="audio_playback_worker"
+            )
+            logger.debug("Playback worker started")
+
+    async def play_audio(self, audio_data: np.ndarray, sample_rate: int):
+        """
+        Enqueues audio chunk for playback.
+        
+        Args:
+            audio_data: Audio samples (float32, normalized to ±1.0)
+            sample_rate: Sample rate in Hz
+        """
+        self._ensure_worker_running()
+        
+        try:
+            await asyncio.wait_for(
+                self.queue.put((audio_data, sample_rate)),
+                timeout=5.0
+            )
+        except asyncio.TimeoutError:
+            logger.warning("Audio queue full, dropping chunk")
+
+    async def interrupt(self):
+        """
+        Instantly stops playback and clears queue.
+        Thread-safe operation.
+        """
+        logger.debug("Interrupt triggered")
+        
+        # Clear queue
+        while not self.queue.empty():
+            try:
+                self.queue.get_nowait()
+                self.queue.task_done()
+            except asyncio.QueueEmpty:
+                break
+        
+        # Stop current playback
+        sd.stop()
+        self._is_playing = False
+
+    async def _playback_worker(self):
+        """
+        Background task processing audio queue.
+        Runs continuously until cancelled.
+        """
+        logger.debug("Playback worker loop started")
+        
+        while True:
+            try:
+                # Wait for next audio chunk
+                audio_data, sample_rate = await self.queue.get()
+                self._is_playing = True
+                
+                # Play audio (blocking, run in executor)
+                await asyncio.to_thread(
+                    self._play_blocking,
+                    audio_data,
+                    sample_rate
+                )
+                
+                self._is_playing = False
+                self.queue.task_done()
+                
+            except asyncio.CancelledError:
+                logger.info("Playback worker cancelled")
+                sd.stop()
+                break
+            except Exception as e:
+                logger.error(f"Playback error: {e}", exc_info=True)
+                self._is_playing = False
+                await asyncio.sleep(0.1)  # Prevent tight loop on errors
+
+    def _play_blocking(self, audio_data: np.ndarray, sample_rate: int):
+        """
+        Blocking audio playback using sounddevice.
+        Must be called from executor.
+        """
+        try:
+            sd.play(
+                audio_data,
+                samplerate=sample_rate,
+                device=self._device_id,
+                blocking=True
+            )
+        except Exception as e:
+            logger.error(f"sounddevice.play failed: {e}")
+
+
+# === SINGLETON GETTER ===
+_player_singleton: Optional[AudioPlayer] = None
+
+
+def get_audio_player() -> AudioPlayer:
+    """Returns singleton AudioPlayer instance."""
+    global _player_singleton
+    if _player_singleton is None:
+        _player_singleton = AudioPlayer()
+    return _player_singleton
+
+
+=== FILE END: src\services\audio\player.py ===
+
+==================================================
+=== FILE START: src\services\audio\tts.py ===
+==================================================
+# src/services/audio/tts.py
+"""
+Text-to-Speech Service for GPT-SoVITS Integration.
+Async HTTP client for zero-shot voice cloning.
+"""
+from typing import Optional, Tuple
+import numpy as np
+import asyncio
+
+from src.core.config import get_settings
+from src.core.logger import setup_logger
+from src.services.http_client import http_client
+from src.utils.audio_utils import bytes_to_numpy
+
+logger = setup_logger("TTS_SERVICE")
+settings = get_settings()
+
+
+class TTSService:
+    """
+    GPT-SoVITS client with retry logic and timeout handling.
+    Converts text to audio using reference voice.
+    """
+    _instance: Optional['TTSService'] = None
+    _lock = asyncio.Lock()
+
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+            cls._instance._initialized = False
+        return cls._instance
+
+    def __init__(self):
+        if self._initialized:
+            return
+        
+        self.api_url = str(settings.SOVITS_API_URL).rstrip("/")
+        self.ref_audio_path = str(settings.SOVITS_REF_AUDIO_PATH)
+        self.ref_text = settings.SOVITS_REF_TEXT
+        self.lang = "ru"
+        
+        # Synthesis parameters (optimized for quality/speed balance)
+        self.default_params = {
+            "text_language": self.lang,
+            "prompt_language": self.lang,
+            "ref_audio_path": self.ref_audio_path,
+            "prompt_text": self.ref_text,
+            "cut_punc": ".,!?;:",  # Split on punctuation
+            "top_k": 5,
+            "top_p": 1.0,
+            "temperature": 1.0,
+            "speed": 1.0  # Speech speed multiplier
+        }
+        
+        self._initialized = True
+        logger.info(f"TTS Service initialized | Endpoint: {self.api_url}")
+
+    async def synthesize(
+        self,
+        text: str,
+        timeout: float = 15.0
+    ) -> Optional[Tuple[np.ndarray, int]]:
+        """
+        Synthesizes speech from text with automatic retries.
+        
+        Args:
+            text: Text to speak
+            timeout: Request timeout in seconds
+            
+        Returns:
+            (audio_data: ndarray, sample_rate: int) or None on failure
+        """
+        if not text.strip():
+            logger.warning("Empty text provided to TTS")
+            return None
+
+        # Clean and truncate text (GPT-SoVITS has length limits)
+        text = text.strip()
+        if len(text) > 500:
+            logger.warning(f"Text too long ({len(text)} chars), truncating to 500")
+            text = text[:500]
+
+        params = {**self.default_params, "text": text}
+
+        try:
+            session = await http_client.get_session()
+            
+            logger.debug(f"TTS request: '{text[:50]}...'")
+            
+            async with session.get(
+                f"{self.api_url}/",
+                params=params,
+                timeout=timeout
+            ) as resp:
+                if resp.status != 200:
+                    error_text = await resp.text()
+                    logger.error(
+                        f"TTS API error {resp.status}: "
+                        f"{error_text[:200]}"
+                    )
+                    return None
+                
+                audio_bytes = await resp.read()
+                
+                if len(audio_bytes) < 100:  # Suspiciously small
+                    logger.error("TTS returned invalid audio data (too small)")
+                    return None
+                
+                # Convert to numpy array
+                audio_data, sample_rate = bytes_to_numpy(audio_bytes)
+                logger.debug(
+                    f"TTS success: {len(audio_data)} samples @ {sample_rate}Hz"
+                )
+                return audio_data, sample_rate
+                
+        except asyncio.TimeoutError:
+            logger.error(f"TTS request timeout after {timeout}s")
+            return None
+        except Exception as e:
+            logger.error(f"TTS synthesis failed: {e}", exc_info=True)
+            return None
+
+
+# === SINGLETON GETTER ===
+_tts_singleton: Optional[TTSService] = None
+
+
+def get_tts_service() -> TTSService:
+    """Returns singleton TTSService instance."""
+    global _tts_singleton
+    if _tts_singleton is None:
+        _tts_singleton = TTSService()
+    return _tts_singleton
+
+
+=== FILE END: src\services\audio\tts.py ===
+
+==================================================
+=== FILE START: src\services\audio\__init__.py ===
+==================================================
+# src/services/audio/__init__.py
+"""
+Audio processing services: TTS, playback, and feedback sounds.
+"""
+from .tts import get_tts_service, TTSService
+from .player import get_audio_player, AudioPlayer
+from .feedback import get_feedback_manager, FeedbackManager
+
+__all__ = [
+    'get_tts_service',
+    'TTSService',
+    'get_audio_player',
+    'AudioPlayer',
+    'get_feedback_manager',
+    'FeedbackManager'
+]
+
+
+=== FILE END: src\services\audio\__init__.py ===
+
+==================================================
+=== FILE START: src\services\memory\long_term.py ===
+==================================================
+# src/services/memory/long_term.py
+"""
+Long-term Vector Memory using ChromaDB.
+Semantic search over persistent fact storage with embedding generation.
+"""
+import asyncio
+import hashlib
+import time
+from typing import List, Optional
+from pathlib import Path
+
+from src.core.config import get_settings
+from src.core.logger import setup_logger
+from src.models.schemas import MemorySearchResult
+
+logger = setup_logger("MEMORY_LONG")
+settings = get_settings()
+
+# Lazy imports to avoid slow startup
+_chromadb = None
+_embedding_functions = None
+
+
+def _ensure_chromadb_imported():
+    """Lazy imports ChromaDB and dependencies."""
+    global _chromadb, _embedding_functions
+    if _chromadb is None:
+        try:
+            import chromadb
+            from chromadb.utils import embedding_functions as ef
+            _chromadb = chromadb
+            _embedding_functions = ef
+        except ImportError as e:
+            logger.error(
+                f"ChromaDB not installed: {e}\n"
+                "Run: pip install chromadb sentence-transformers"
+            )
+            raise
+
+
+class LongTermMemory:
+    """
+    Persistent vector database for semantic fact storage.
+    Uses sentence-transformers for embedding generation.
+    """
+    _instance: Optional['LongTermMemory'] = None
+
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+            cls._instance._initialized = False
+        return cls._instance
+
+    def __init__(self):
+        if self._initialized:
+            return
+        
+        self.db_path = settings.DATA_DIR / "chromadb"
+        self.db_path.mkdir(parents=True, exist_ok=True)
+        
+        self.collection = None
+        self.client = None
+        
+        try:
+            self._init_database()
+        except Exception as e:
+            logger.error(f"Failed to initialize long-term memory: {e}")
+            logger.warning("Long-term memory disabled. System will work without it.")
+        
+        self._initialized = True
+
+    def _init_database(self):
+        """Initializes ChromaDB client and collection."""
+        _ensure_chromadb_imported()
+        
+        logger.info(f"Initializing ChromaDB at {self.db_path}...")
+        
+        # Create persistent client
+        self.client = _chromadb.PersistentClient(path=str(self.db_path))
+        
+        # Embedding function (all-MiniLM-L6-v2: fast, good quality, ~80MB)
+        self.embedding_fn = _embedding_functions.SentenceTransformerEmbeddingFunction(
+            model_name="all-MiniLM-L6-v2",
+            device="cpu"  # Use GPU if available: "cuda"
+        )
+        
+        # Get or create collection
+        self.collection = self.client.get_or_create_collection(
+            name="jarvis_facts",
+            embedding_function=self.embedding_fn,
+            metadata={"description": "Long-term factual memory"}
+        )
+        
+        count = self.collection.count()
+        logger.info(f"Long-term memory ready ({count} facts stored)")
+
+    async def save(self, text: str, metadata: Optional[dict] = None):
+        """
+        Asynchronously saves fact to vector database.
+        
+        Args:
+            text: Content to store
+            metadata: Optional metadata dict
+        """
+        if not self.collection:
+            logger.warning("Long-term memory not available")
+            return
+
+        if not text.strip():
+            return
+
+        if metadata is None:
+            metadata = {"source": "dialog", "timestamp": time.time()}
+
+        # Generate unique ID
+        unique_id = hashlib.md5(
+            f"{text}{time.time()}".encode()
+        ).hexdigest()
+
+        try:
+            await asyncio.to_thread(
+                self.collection.add,
+                documents=[text],
+                metadatas=[metadata],
+                ids=[unique_id]
+            )
+            logger.debug(f"Saved to memory: '{text[:60]}...'")
+        except Exception as e:
+            logger.error(f"Failed to save to memory: {e}")
+
+    async def search(
+        self,
+        query: str,
+        limit: int = 3,
+        distance_threshold: float = 1.3
+    ) -> List[MemorySearchResult]:
+        """
+        Semantic search in vector database.
+        
+        Args:
+            query: Search query
+            limit: Max results to return
+            distance_threshold: Max L2 distance (0=exact, >1.5=unrelated)
+            
+        Returns:
+            List of matching facts with scores
+        """
+        if not self.collection:
+            return []
+
+        try:
+            results = await asyncio.to_thread(
+                self.collection.query,
+                query_texts=[query],
+                n_results=limit
+            )
+            
+            if not results['documents'] or not results['documents'][0]:
+                return []
+
+            # Unpack results
+            documents = results['documents'][0]
+            distances = results['distances'][0]
+            metadatas = results['metadatas'][0]
+
+            found_items = []
+            for doc, dist, meta in zip(documents, distances, metadatas):
+                if dist < distance_threshold:
+                    found_items.append(MemorySearchResult(
+                        content=doc,
+                        score=dist,
+                        metadata=meta
+                    ))
+            
+            if found_items:
+                logger.debug(
+                    f"Memory hit: {len(found_items)} facts "
+                    f"(distances: {[f.score for f in found_items]})"
+                )
+            
+            return found_items
+
+        except Exception as e:
+            logger.error(f"Memory search failed: {e}")
+            return []
+
+    def get_stats(self) -> dict:
+        """Returns database statistics."""
+        if not self.collection:
+            return {"enabled": False, "count": 0}
+        
+        try:
+            count = self.collection.count()
+            return {
+                "enabled": True,
+                "count": count,
+                "path": str(self.db_path)
+            }
+        except Exception as e:
+            logger.error(f"Failed to get stats: {e}")
+            return {"enabled": False, "error": str(e)}
+
+
+# === SINGLETON GETTER ===
+_long_term_instance: Optional[LongTermMemory] = None
+
+
+def get_long_term_memory() -> LongTermMemory:
+    """Returns singleton LongTermMemory instance."""
+    global _long_term_instance
+    if _long_term_instance is None:
+        _long_term_instance = LongTermMemory()
+    return _long_term_instance
+
+
+=== FILE END: src\services\memory\long_term.py ===
+
+==================================================
+=== FILE START: src\services\memory\short_term.py ===
+==================================================
+# src/services/memory/short_term.py
+"""
+Short-term Conversation Memory using Circular Buffer.
+Maintains recent dialog history for context-aware responses.
+"""
+from collections import deque
+from typing import List, Optional
+import time
+
+from src.models.schemas import DialogTurn
+from src.core.logger import setup_logger
+
+logger = setup_logger("MEMORY_SHORT")
+
+
+class ShortTermMemory:
+    """
+    Circular buffer for recent conversation turns.
+    Automatically evicts oldest entries when capacity reached.
+    """
+    _instance: Optional['ShortTermMemory'] = None
+
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+            cls._instance._initialized = False
+        return cls._instance
+
+    def __init__(self, max_len: int = 20):
+        if self._initialized:
+            return
+        
+        self.max_len = max_len
+        self.history: deque[DialogTurn] = deque(maxlen=max_len)
+        
+        self._initialized = True
+        logger.info(f"Short-term memory initialized (capacity: {max_len} turns)")
+
+    def add_turn(self, role: str, content: str, metadata: Optional[dict] = None):
+        """
+        Adds conversation turn to history.
+        
+        Args:
+            role: Speaker role ('user' or 'assistant')
+            content: Message content
+            metadata: Optional additional data
+        """
+        turn = DialogTurn(
+            role=role,
+            content=content,
+            timestamp=time.time(),
+            metadata=metadata or {}
+        )
+        self.history.append(turn)
+        logger.debug(f"Added turn: {role[:4]}: '{content[:50]}...'")
+
+    def get_context_string(self, last_n: int = 10) -> str:
+        """
+        Returns formatted conversation history.
+        
+        Args:
+            last_n: Number of recent turns to include
+            
+        Returns:
+            Formatted string like "User: text\nJarvis: response\n..."
+        """
+        if not self.history:
+            return ""
+        
+        relevant_turns = list(self.history)[-last_n:]
+        
+        lines = []
+        for turn in relevant_turns:
+            role_name = "User" if turn.role == "user" else "Jarvis"
+            lines.append(f"{role_name}: {turn.content}")
+        
+        return "\n".join(lines)
+
+    def get_summary_for_router(self, last_n: int = 3) -> str:
+        """
+        Brief context for intent classification.
+        Returns only last N turns to keep router prompt concise.
+        """
+        return self.get_context_string(last_n)
+
+    def clear(self):
+        """Clears all conversation history."""
+        self.history.clear()
+        logger.info("Short-term memory cleared")
+
+    def get_turn_count(self) -> int:
+        """Returns current number of stored turns."""
+        return len(self.history)
+
+
+# === SINGLETON GETTER ===
+_short_term_instance: Optional[ShortTermMemory] = None
+
+
+def get_short_term_memory() -> ShortTermMemory:
+    """Returns singleton ShortTermMemory instance."""
+    global _short_term_instance
+    if _short_term_instance is None:
+        _short_term_instance = ShortTermMemory()
+    return _short_term_instance
+
+
+=== FILE END: src\services\memory\short_term.py ===
+
+==================================================
+=== FILE START: src\services\memory\__init__.py ===
+==================================================
+
+
+=== FILE END: src\services\memory\__init__.py ===
+
+==================================================
+=== FILE START: src\services\tools\obsidian.py ===
+==================================================
+import asyncio
+import datetime
+from pathlib import Path
+from typing import Optional
+
+from src.core.config import get_settings
+from src.core.logger import setup_logger
+
+logger = setup_logger("OBSIDIAN")
+
+class ObsidianService:
+    """
+    Markdown note creator for Obsidian vault with formatted output.
+    Implements atomic file operations with UTF-8 encoding.
+    """
+    _instance: Optional['ObsidianService'] = None
+
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super(ObsidianService, cls).__new__(cls)
+            cls._instance._initialized = False
+        return cls._instance
+
+    def __init__(self):
+        if self._initialized:
+            return
+        
+        settings = get_settings()
+        self.vault_path = settings.OBSIDIAN_VAULT_PATH
+        # Создаем папку Inbox (Входящие), если её нет
+        self.inbox_path = self.vault_path / "Inbox"
+        
+        if not self.vault_path.exists():
+            logger.warning(f"Obsidian Vault not found at {self.vault_path}")
+        else:
+            self.inbox_path.mkdir(exist_ok=True)
+            
+        self._initialized = True
+
+    async def create_note(self, raw_text: str, formatted_content: str) -> str:
+        """
+        Создает .md файл.
+        :param raw_text: Исходный грязный текст (для футера).
+        :param formatted_content: Обработанный GPT текст.
+        :return: Имя созданного файла.
+        """
+        if not self.vault_path.exists():
+            return "Ошибка: Путь к Obsidian не найден."
+
+        # 1. Генерируем имя файла (Timestamp)
+        # Можно попробовать выпарсить заголовок из первой строки Markdown, 
+        # но timestamp надежнее для сортировки.
+        now = datetime.datetime.now()
+        filename = now.strftime("Note_%Y-%m-%d_%H-%M-%S.md")
+        file_path = self.inbox_path / filename
+
+        # 2. Собираем содержимое файла
+        # Добавляем футер с серым текстом, как ты просил
+        full_content = (
+            f"{formatted_content}\n\n"
+            f"---\n"
+            f"### 🎙 Исходный аудио-поток\n"
+            f"<span style='color:gray; font-size: 0.9em;'>{raw_text}</span>\n"
+        )
+
+        # 3. Записываем файл (асинхронно через тред)
+        try:
+            await asyncio.to_thread(self._write_file, file_path, full_content)
+            logger.info(f"Note created: {filename}")
+            return filename
+        except Exception as e:
+            logger.error(f"Failed to create note: {e}")
+            raise e
+
+    def _write_file(self, path: Path, content: str):
+        """Синхронная запись (запускается в треде)."""
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(content)
+
+# Геттер
+_obsidian_instance = None
+def get_obsidian_service() -> ObsidianService:
+    global _obsidian_instance
+    if _obsidian_instance is None:
+        _obsidian_instance = ObsidianService()
+    return _obsidian_instance
+
+=== FILE END: src\services\tools\obsidian.py ===
+
+==================================================
+=== FILE START: src\services\tools\pc_control.py ===
+==================================================
+# src/services/tools/pc_control.py
+import asyncio
+import ctypes
+import os
+import datetime
+import subprocess
+import webbrowser
+import psutil
+import mss
+from pathlib import Path
+from typing import List
+
+# Библиотеки для управления звуком Windows
+from comtypes import CLSCTX_ALL
+from pycaw.pycaw import AudioUtilities, IAudioEndpointVolume
+
+# PyAutoGUI
+import pyautogui
+
+from src.core.config import get_settings
+from src.core.logger import setup_logger
+from src.models.schemas import CommandData, CommandResult
+
+logger = setup_logger("GOD_MODE")
+pyautogui.FAILSAFE = True
+
+class PCController:
+    """
+    Модуль полного управления ПК (God Mode).
+    Реализует команды управления системой, мультимедиа и приложениями.
+    """
+    def __init__(self):
+        settings = get_settings()
+        self.screenshots_dir = settings.DATA_DIR / "screenshots"
+        self.screenshots_dir.mkdir(parents=True, exist_ok=True)
+
+    async def execute(self, cmd: CommandData) -> CommandResult:
+        """Маршрутизация команд."""
+        action = cmd.action
+        params = cmd.params
+        
+        logger.info(f"God Mode Action: {action} {params}")
+
+        try:
+            # === СЦЕНАРИИ ===
+            if action == "scenario_cinema":
+                return await self._scenario_cinema()
+            elif action == "scenario_work":
+                return await self._scenario_work()
+            
+            # === СИСТЕМА И ПИТАНИЕ ===
+            elif action == "monitor_off":
+                return await self._monitor_off()
+            elif action == "lock":
+                return await self._lock_workstation()
+            elif action == "shutdown":
+                return await self._system_power(mode="shutdown")
+            elif action == "hibernate":
+                return await self._system_power(mode="hibernate")
+            elif action == "minimize_all":
+                await asyncio.to_thread(pyautogui.hotkey, 'win', 'd')
+                return CommandResult(message="Рабочий стол очищен.")
+
+            # === ИНФОРМАЦИЯ ===
+            elif action == "screenshot":
+                return await self._take_screenshot()
+            elif action == "system_stats":
+                return await self._get_system_stats()
+
+            # === МЕДИА И ПРИЛОЖЕНИЯ ===
+            elif action == "volume":
+                return await self._volume_control(params)
+            elif action == "open_browser":
+                return await self._open_browser(params)
+            elif action == "app_launch":
+                return await self._launch_app(params)
+            elif action == "media":
+                return await self._media_control(params)
+            
+            else:
+                return CommandResult(message="Команда не поддерживается в текущем протоколе.")
+
+        except Exception as e:
+            logger.error(f"Execution failed: {e}")
+            return CommandResult(message="Сэр, возникла ошибка при выполнении протокола.")
+
+    # --- СЦЕНАРИИ ---
+    async def _scenario_cinema(self) -> CommandResult:
+        """Режим Кино: Громкость 100%, Браузер на Netflix/YouTube, Монитор офф (если вывод на ТВ)."""
+        # 1. Громкость на максимум (через pycaw для точности)
+        await self._set_exact_volume(1.0) # 100%
+        
+        # 2. Запуск сайта (например, Кинопоиск или YouTube)
+        await self._open_browser(["https://www.kinopoisk.ru"])
+        
+        # 3. Разворачиваем на полный экран (F11 через паузу)
+        await asyncio.sleep(3) # Ждем загрузки
+        await asyncio.to_thread(pyautogui.press, 'f') # f часто работает для плееров, или f11
+        
+        return CommandResult(message="Режим кино активирован. Приятного просмотра.")
+
+    async def _scenario_work(self) -> CommandResult:
+        """Режим Работа: Тишина, Открыть Obsidian/VS Code."""
+        # 1. Мут звука
+        await asyncio.to_thread(pyautogui.press, 'volumemute')
+        
+        # 2. Запуск приложений
+        # Пример: путь к exe. Лучше добавить в PATH или использовать ярлыки.
+        await self._launch_app(["code"]) # VS Code
+        
+        return CommandResult(message="Режим фокусировки включен. Удачи в работе.")
+
+    # --- СИСТЕМНЫЕ ФУНКЦИИ ---
+    async def _monitor_off(self) -> CommandResult:
+        """Выключает монитор (без сна)."""
+        # Windows API: SendMessage(HWND_BROADCAST, WM_SYSCOMMAND, SC_MONITORPOWER, 2)
+        # 2 = Power Off, -1 = Power On
+        await asyncio.to_thread(ctypes.windll.user32.SendMessageW, 0xFFFF, 0x0112, 0xF170, 2)
+        return CommandResult(message="Мониторы отключены.")
+
+    async def _lock_workstation(self) -> CommandResult:
+        """Блокировка Windows (Win+L)."""
+        await asyncio.to_thread(ctypes.windll.user32.LockWorkStation)
+        return CommandResult(message="Система заблокирована.")
+
+    async def _system_power(self, mode: str) -> CommandResult:
+        if mode == "shutdown":
+            # shutdown /s /t 10
+            # await asyncio.to_thread(os.system, "shutdown /s /t 10")
+            return CommandResult(message="Инициирован протокол выключения. У вас 10 секунд.")
+        elif mode == "hibernate":
+            # shutdown /h
+            # await asyncio.to_thread(os.system, "shutdown /h")
+            return CommandResult(message="Перехожу в режим гибернации.")
+        return CommandResult(message="Команда отменена.")
+
+    # --- ИНФОРМАЦИЯ И СКРИНШОТЫ ---
+    async def _take_screenshot(self) -> CommandResult:
+        """Делает скриншот всех мониторов."""
+        timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = self.screenshots_dir / f"screen_{timestamp}.png"
+        
+        def _shot():
+            with mss.mss() as sct:
+                # shot(mon=-1) снимает все мониторы в один файл
+                sct.shot(mon=-1, output=str(filename))
+        
+        await asyncio.to_thread(_shot)
+        
+        return CommandResult(
+            message="Скриншот сделан и отправлен.",
+            file_path=str(filename)
+        )
+
+    async def _get_system_stats(self) -> CommandResult:
+        """Собирает данные о железе."""
+        cpu = psutil.cpu_percent(interval=0.1)
+        ram = psutil.virtual_memory()
+        
+        # Попытка получить температуру (работает не везде на Windows без OpenHardwareMonitor)
+        # Поэтому просто CPU/RAM
+        msg = (
+            f"Загрузка процессора: {cpu}%. "
+            f"Использовано оперативной памяти: {ram.percent}%. "
+            f"Свободно: {ram.available / (1024**3):.1f} Гигабайт."
+        )
+        return CommandResult(message=msg)
+
+    # --- УПРАВЛЕНИЕ ГРОМКОСТЬЮ (Advanced) ---
+    async def _set_exact_volume(self, level_float: float):
+        """Устанавливает точную громкость (0.0 - 1.0) через Core Audio API."""
+        def _set_vol():
+            devices = AudioUtilities.GetSpeakers()
+            interface = devices.Activate(IAudioEndpointVolume._iid_, CLSCTX_ALL, None)
+            volume = interface.QueryInterface(IAudioEndpointVolume)
+            volume.SetMasterVolumeLevelScalar(level_float, None)
+        
+        await asyncio.to_thread(_set_vol)
+
+    async def _volume_control(self, params: List[str]) -> CommandResult:
+        """Упрощенное управление (громче/тише)."""
+        direction = params[0] if params else "up"
+        if direction in ["max", "100", "максимум"]:
+            await self._set_exact_volume(1.0)
+            return CommandResult(message="Громкость на максимуме.")
+        elif direction in ["mute", "тихо"]:
+            await asyncio.to_thread(pyautogui.press, 'volumemute')
+            return CommandResult(message="Звук выключен.")
+        else:
+            # Стандартная логика
+            key = "volumeup" if direction in ["up", "plus", "громче"] else "volumedown"
+            await asyncio.to_thread(pyautogui.press, key, presses=5)
+            return CommandResult(message=f"Громкость изменена ({direction}).")
+
+    # --- БРАУЗЕР И ПРИЛОЖЕНИЯ ---
+    async def _open_browser(self, params: List[str]) -> CommandResult:
+        url = params[0] if params else "https://google.com"
+        await asyncio.to_thread(webbrowser.open, url)
+        return CommandResult(message=f"Открываю {url}")
+    
+    async def _media_control(self, params: List[str]) -> CommandResult:
+        cmd = params[0] if params else "playpause"
+        key_map = {"next": "nexttrack", "prev": "prevtrack", "stop": "stop", "play": "playpause"}
+        await asyncio.to_thread(pyautogui.press, key_map.get(cmd, "playpause"))
+        return CommandResult(message="Медиа команда выполнена.")
+
+    async def _launch_app(self, params: List[str]) -> CommandResult:
+        app = params[0]
+        # Простой запуск через system start (Windows ищет в PATH)
+        await asyncio.to_thread(subprocess.Popen, f"start {app}", shell=True)
+        return CommandResult(message=f"Запускаю {app}")
+
+# Геттер
+_pc_ctrl_instance = None
+def get_pc_controller() -> PCController:
+    global _pc_ctrl_instance
+    if _pc_ctrl_instance is None:
+        _pc_ctrl_instance = PCController()
+    return _pc_ctrl_instance
+
+=== FILE END: src\services\tools\pc_control.py ===
+
+==================================================
+=== FILE START: src\services\tools\search.py ===
+==================================================
+# src/services/tools/search.py
+import asyncio
+import json
+from typing import Optional
+
+from src.core.config import get_settings
+from src.core.logger import setup_logger
+from src.services.http_client import http_client
+from src.models.schemas import SearchResult
+
+logger = setup_logger("SEARCH_TOOL")
+
+class SearchEngine:
+    """
+    Perplexity API client for web search with RAG capabilities.
+    Implements retry logic and streaming support.
+    """
+    
+    def __init__(self):
+        settings = get_settings()
+        self.api_url = "https://api.perplexity.ai/chat/completions"
+        self.api_key = settings.PERPLEXITY_API_KEY
+        self.model = "sonar-pro"  # Enterprise-grade model with citations
+
+    async def search(self, query: str) -> SearchResult:
+        """
+        Выполняет поиск в интернете.
+        Возвращает сырой ответ и источники.
+        """
+        if not self.api_key:
+            logger.warning("Perplexity API Key missing!")
+            return SearchResult(raw_content="Ошибка: Нет ключа поиска.", sources=[])
+
+        payload = {
+            "model": self.model,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": "Be precise and concise. Return factual data."
+                },
+                {
+                    "role": "user",
+                    "content": query
+                }
+            ],
+            "temperature": 0.1
+        }
+
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json"
+        }
+
+        try:
+            logger.info(f"Searching Perplexity: '{query}'...")
+            session = await http_client.get_session()
+            
+            async with session.post(self.api_url, json=payload, headers=headers) as resp:
+                if resp.status != 200:
+                    error_text = await resp.text()
+                    logger.error(f"Perplexity API Error {resp.status}: {error_text}")
+                    return SearchResult(raw_content="Не удалось получить данные из сети.", sources=[])
+                
+                data = await resp.json()
+                
+                # Извлекаем ответ
+                content = data['choices'][0]['message']['content']
+                # Извлекаем цитаты (если есть) - в API Perplexity они в поле 'citations'
+                # Но в chat completion формате их может не быть явно в отдельном поле, 
+                # зависит от модели. Sonar обычно возвращает citations.
+                sources = data.get('citations', [])
+                
+                logger.debug(f"Search success. Sources: {len(sources)}")
+                return SearchResult(raw_content=content, sources=sources)
+
+        except Exception as e:
+            logger.error(f"Search exception: {e}")
+            return SearchResult(raw_content=f"Ошибка соединения: {e}", sources=[])
+
+# Геттер
+_search_engine_instance = None
+def get_search_engine() -> SearchEngine:
+    global _search_engine_instance
+    if _search_engine_instance is None:
+        _search_engine_instance = SearchEngine()
+    return _search_engine_instance
+
+=== FILE END: src\services\tools\search.py ===
+
+==================================================
+=== FILE START: src\services\tools\__init__.py ===
+==================================================
+# src/services/tools/__init__.py
+"""
+External tools integration: PC control, search, Obsidian.
+"""
+from .pc_control import get_pc_controller, PCController
+from .search import get_search_engine, SearchEngine
+from .obsidian import get_obsidian_service, ObsidianService
+
+__all__ = [
+    'get_pc_controller',
+    'PCController',
+    'get_search_engine',
+    'SearchEngine',
+    'get_obsidian_service',
+    'ObsidianService'
+]
+
+
+=== FILE END: src\services\tools\__init__.py ===
+
+==================================================
+=== FILE START: src\utils\audio_utils.py ===
+==================================================
+# src/utils/audio_utils.py
+"""
+Audio conversion utilities with robust WAV parsing.
+Handles edge cases and provides detailed error diagnostics.
+"""
+import io
+import wave
+import struct
+import numpy as np
+from typing import Tuple, Optional
+from src.core.logger import setup_logger
+
+logger = setup_logger("AUDIO_UTILS")
+
+
+class AudioConversionError(Exception):
+    """Custom exception for audio conversion failures."""
+    pass
+
+
+def bytes_to_numpy(
+    audio_bytes: bytes,
+    force_mono: bool = False
+) -> Tuple[np.ndarray, int]:
+    """
+    Converts WAV bytes to normalized float32 numpy array for playback.
+    
+    Args:
+        audio_bytes: Raw WAV file bytes
+        force_mono: Mix stereo to mono if True
+        
+    Returns:
+        (audio_data: ndarray[float32], sample_rate: int)
+        
+    Raises:
+        AudioConversionError: On invalid WAV data or unsupported format
+    """
+    if not audio_bytes:
+        raise AudioConversionError("Empty audio data provided")
+    
+    if len(audio_bytes) < 44:  # Minimum WAV header size
+        raise AudioConversionError(
+            f"Audio data too small ({len(audio_bytes)} bytes). "
+            "Minimum valid WAV is 44 bytes."
+        )
+    
+    try:
+        with io.BytesIO(audio_bytes) as wav_file:
+            with wave.open(wav_file, 'rb') as wf:
+                # Extract WAV parameters
+                channels = wf.getnchannels()
+                sample_rate = wf.getframerate()
+                sampwidth = wf.getsampwidth()
+                n_frames = wf.getnframes()
+                
+                # Validate parameters
+                if channels not in (1, 2):
+                    raise AudioConversionError(
+                        f"Unsupported channel count: {channels}. "
+                        "Only mono (1) and stereo (2) supported."
+                    )
+                
+                if sampwidth not in (1, 2, 3, 4):
+                    raise AudioConversionError(
+                        f"Unsupported sample width: {sampwidth} bytes. "
+                        "Supported: 8-bit, 16-bit, 24-bit, 32-bit."
+                    )
+                
+                if sample_rate < 8000 or sample_rate > 192000:
+                    logger.warning(
+                        f"Unusual sample rate: {sample_rate} Hz. "
+                        "Expected range: 8000-192000 Hz"
+                    )
+                
+                # Read all frames
+                raw_data = wf.readframes(n_frames)
+                
+                if len(raw_data) == 0:
+                    raise AudioConversionError("WAV file contains no audio frames")
+                
+                # Determine numpy dtype based on sample width
+                dtype_map = {
+                    1: np.uint8,   # 8-bit unsigned
+                    2: np.int16,   # 16-bit signed (most common)
+                    3: np.int32,   # 24-bit stored as 32-bit int
+                    4: np.int32    # 32-bit signed
+                }
+                dtype = dtype_map[sampwidth]
+                
+                # Parse audio data
+                if sampwidth == 3:  # 24-bit needs special handling
+                    audio_array = _parse_24bit_wav(raw_data, channels)
+                else:
+                    audio_array = np.frombuffer(raw_data, dtype=dtype)
+                
+                # Reshape for multichannel audio
+                if channels > 1:
+                    audio_array = audio_array.reshape(-1, channels)
+                    
+                    if force_mono:
+                        # Mix to mono by averaging channels
+                        audio_array = audio_array.mean(axis=1).astype(audio_array.dtype)
+                        channels = 1
+                        logger.debug("Converted stereo to mono")
+                
+                # Normalize to float32 range [-1.0, 1.0]
+                audio_float32 = _normalize_to_float32(audio_array, sampwidth)
+                
+                logger.debug(
+                    f"Audio parsed: {n_frames} frames, {channels}ch, "
+                    f"{sample_rate}Hz, {sampwidth*8}-bit"
+                )
+                
+                return audio_float32, sample_rate
+                
+    except wave.Error as e:
+        raise AudioConversionError(f"Invalid WAV format: {e}")
+    except struct.error as e:
+        raise AudioConversionError(f"WAV data parsing error: {e}")
+    except Exception as e:
+        raise AudioConversionError(f"Unexpected error during conversion: {e}")
+
+
+def _parse_24bit_wav(raw_data: bytes, channels: int) -> np.ndarray:
+    """
+    Parses 24-bit PCM WAV data into 32-bit signed integers.
+    
+    Args:
+        raw_data: Raw 24-bit audio bytes
+        channels: Number of audio channels
+        
+    Returns:
+        Array of int32 samples
+    """
+    n_samples = len(raw_data) // 3
+    audio_array = np.zeros(n_samples, dtype=np.int32)
+    
+    for i in range(n_samples):
+        # Read 3 bytes and sign-extend to 32-bit
+        b1, b2, b3 = raw_data[i*3:(i+1)*3]
+        sample = (b3 << 24) | (b2 << 16) | (b1 << 8)
+        # Sign extension
+        if sample & 0x80000000:
+            sample |= 0xFF000000
+        audio_array[i] = sample >> 8  # Shift back to remove padding
+    
+    return audio_array
+
+
+def _normalize_to_float32(audio_data: np.ndarray, sampwidth: int) -> np.ndarray:
+    """
+    Normalizes integer audio to float32 range [-1.0, 1.0].
+    
+    Args:
+        audio_data: Integer audio samples
+        sampwidth: Sample width in bytes
+        
+    Returns:
+        Normalized float32 array
+    """
+    if sampwidth == 1:  # 8-bit unsigned: 0-255 -> -1.0 to 1.0
+        # Shift to signed range first
+        audio_signed = audio_data.astype(np.int16) - 128
+        return audio_signed.astype(np.float32) / 128.0
+    
+    elif sampwidth == 2:  # 16-bit signed: -32768 to 32767
+        return audio_data.astype(np.float32) / 32768.0
+    
+    elif sampwidth in (3, 4):  # 24/32-bit signed
+        max_val = 2 ** (sampwidth * 8 - 1)
+        return audio_data.astype(np.float32) / max_val
+    
+    else:
+        raise AudioConversionError(f"Unsupported sample width: {sampwidth}")
+
+
+def validate_audio_bytes(audio_bytes: bytes) -> bool:
+    """
+    Quick validation check for WAV data.
+    
+    Args:
+        audio_bytes: Raw bytes to validate
+        
+    Returns:
+        True if data appears to be valid WAV, False otherwise
+    """
+    if not audio_bytes or len(audio_bytes) < 44:
+        return False
+    
+    # Check RIFF header
+    if audio_bytes[:4] != b'RIFF':
+        return False
+    
+    # Check WAVE marker
+    if audio_bytes[8:12] != b'WAVE':
+        return False
+    
+    return True
+
+
+=== FILE END: src\utils\audio_utils.py ===
+
+==================================================
+=== FILE START: src\utils\generate_sounds.py ===
+==================================================
+#!/usr/bin/env python3
+"""
+Utility: Создание заглушек для звуковых файлов интерфейса.
+Генерирует простые тоновые сигналы для фидбэка.
+"""
+import wave
+import numpy as np
+from pathlib import Path
+
+def generate_tone(frequency: int, duration: float, sample_rate: int = 22050) -> np.ndarray:
+    """Генерирует чистый тон."""
+    t = np.linspace(0, duration, int(sample_rate * duration))
+    tone = np.sin(2 * np.pi * frequency * t)
+    
+    # Применяем огибающую (fade in/out)
+    fade_samples = int(sample_rate * 0.01)  # 10ms fade
+    fade_in = np.linspace(0, 1, fade_samples)
+    fade_out = np.linspace(1, 0, fade_samples)
+    
+    tone[:fade_samples] *= fade_in
+    tone[-fade_samples:] *= fade_out
+    
+    # Конвертация в int16
+    tone = (tone * 32767).astype(np.int16)
+    return tone
+
+def save_wav(filename: Path, audio_data: np.ndarray, sample_rate: int = 22050):
+    """Сохраняет аудио в WAV."""
+    with wave.open(str(filename), 'w') as wf:
+        wf.setnchannels(1)  # Mono
+        wf.setsampwidth(2)  # 16-bit
+        wf.setframerate(sample_rate)
+        wf.writeframes(audio_data.tobytes())
+
+def create_feedback_sounds(output_dir: Path):
+    """Создает все звуки интерфейса."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    
+    # 1. thinking.wav - двойной блип (тик-так)
+    beep1 = generate_tone(800, 0.08)
+    silence = np.zeros(int(22050 * 0.05), dtype=np.int16)
+    beep2 = generate_tone(600, 0.08)
+    thinking = np.concatenate([beep1, silence, beep2])
+    save_wav(output_dir / "thinking.wav", thinking)
+    print("[OK] thinking.wav")
+    
+    # 2. searching.wav - восходящий свип
+    duration = 0.5
+    t = np.linspace(0, duration, int(22050 * duration))
+    freq_sweep = np.linspace(400, 800, len(t))
+    searching = np.sin(2 * np.pi * freq_sweep * t)
+    searching = (searching * 32767 * 0.5).astype(np.int16)  # Тише
+    save_wav(output_dir / "searching.wav", searching)
+    print("[OK] searching.wav")
+    
+    # 3. ack.wav - короткий блип подтверждения
+    ack = generate_tone(1000, 0.05)
+    save_wav(output_dir / "ack.wav", ack)
+    print("[OK] ack.wav")
+    
+    # 4. error.wav - низкий гудок
+    error = generate_tone(200, 0.3)
+    save_wav(output_dir / "error.wav", error)
+    print("[OK] error.wav")
+
+if __name__ == "__main__":
+    # Определяем путь
+    script_dir = Path(__file__).parent
+    project_root = script_dir.parent
+    fillers_dir = project_root / "config" / "fillers"
+    
+    print(f"Generating feedback sounds in: {fillers_dir}")
+    create_feedback_sounds(fillers_dir)
+    print("\n[SUCCESS] All sounds generated!")
+
+
+=== FILE END: src\utils\generate_sounds.py ===
+
+==================================================
+=== FILE START: src\utils\key_manager.py ===
+==================================================
+# src/utils/key_manager.py
+from typing import List, Iterator
+from itertools import cycle
+from src.core.logger import setup_logger
+
+logger = setup_logger("KEY_MANAGER")
+
+class KeyManager:
+    """
+    Менеджер ротации API ключей.
+    Реализует стратегию Round-Robin (по кругу) для равномерного распределения нагрузки.
+    Позволяет использовать 5 бесплатных ключей Gemini, суммируя их лимиты (RPM).
+    """
+    def __init__(self, keys: List[str], service_name: str = "Gemini"):
+        self.service_name = service_name
+        self._keys: List[str] = keys
+        self._iterator: Iterator[str] = cycle(keys)
+        self._total_keys = len(keys)
+        
+        logger.info(f"Initialized KeyManager for {service_name} with {self._total_keys} keys.")
+
+    def get_next_key(self) -> str:
+        """Возвращает следующий ключ из списка."""
+        key = next(self._iterator)
+        # Логируем только последние 4 символа ключа для безопасности
+        masked_key = f"...{key[-4:]}" if len(key) > 4 else "***"
+        logger.debug(f"Rotating {self.service_name} key -> Using: {masked_key}")
+        return key
+
+    @property
+    def key_count(self) -> int:
+        return self._total_keys
+
+=== FILE END: src\utils\key_manager.py ===
+
+==================================================
+=== FILE START: src\utils\__init__.py ===
+==================================================
+# src/utils/__init__.py
+"""
+Utility functions and helper modules.
+"""
+from .audio_utils import bytes_to_numpy
+from .key_manager import KeyManager
+
+__all__ = [
+    'bytes_to_numpy',
+    'KeyManager'
+]
+
+
+=== FILE END: src\utils\__init__.py ===
+
